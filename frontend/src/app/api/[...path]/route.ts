@@ -41,6 +41,10 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
     if (value) responseHeaders.set(name, value);
   }
   responseHeaders.set("cache-control", "no-store");
+  // 204/205/304 responses must not carry a body; Response() throws if one is passed.
+  if (upstream.status === 204 || upstream.status === 205 || upstream.status === 304) {
+    return new Response(null, { status: upstream.status, headers: responseHeaders });
+  }
   return new Response(await upstream.arrayBuffer(), { status: upstream.status, headers: responseHeaders });
 }
 
