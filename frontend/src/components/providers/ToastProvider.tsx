@@ -1,0 +1,88 @@
+"use client";
+
+import { AlertCircle, CheckCircle2, Info, X } from "lucide-react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+
+type ToastKind = "success" | "error" | "info";
+
+interface ToastItem {
+  id: number;
+  message: string;
+  kind: ToastKind;
+}
+
+interface ToastContextValue {
+  toast: (message: string, kind?: ToastKind) => void;
+}
+
+const ToastContext = createContext<ToastContextValue | null>(null);
+
+const ICONS = {
+  success: CheckCircle2,
+  error: AlertCircle,
+  info: Info,
+} as const;
+
+const ICON_COLORS: Record<ToastKind, string> = {
+  success: "text-accent",
+  error: "text-danger",
+  info: "text-muted",
+};
+
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [items, setItems] = useState<ToastItem[]>([]);
+  const nextId = useRef(1);
+
+  const dismiss = useCallback((id: number) => {
+    setItems((current) => current.filter((item) => item.id !== id));
+  }, []);
+
+  const toast = useCallback(
+    (message: string, kind: ToastKind = "success") => {
+      const id = nextId.current++;
+      setItems((current) => [...current.slice(-3), { id, message, kind }]);
+      window.setTimeout(() => dismiss(id), kind === "error" ? 6500 : 4000);
+    },
+    [dismiss],
+  );
+
+  const value = useMemo(() => ({ toast }), [toast]);
+
+  return (
+    <ToastContext.Provider value={value}>
+      {children}
+      <div
+        aria-live="polite"
+        className="pointer-events-none fixed inset-x-4 bottom-4 z-[80] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-96"
+      >
+        {items.map((item) => {
+          const Icon = ICONS[item.kind];
+          return (
+            <div
+              key={item.id}
+              role={item.kind === "error" ? "alert" : "status"}
+              className="pointer-events-auto flex items-start gap-3 rounded-2xl border border-border bg-surface px-4 py-3 text-sm shadow-pop animate-pop-in"
+            >
+              <Icon size={18} className={`mt-0.5 shrink-0 ${ICON_COLORS[item.kind]}`} aria-hidden="true" />
+              <p className="min-w-0 flex-1 break-words leading-snug">{item.message}</p>
+              <button
+                type="button"
+                onClick={() => dismiss(item.id)}
+                aria-label="Dismiss notification"
+                className="rounded-lg p-1 text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              >
+                <X size={14} aria-hidden="true" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </ToastContext.Provider>
+  );
+}
+
+export function useToast(): ToastContextValue {
+  const context = useContext(ToastContext);
+  if (!context) throw new Error("useToast must be used inside ToastProvider");
+  return context;
+}

@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.db
+*.sqlite3
+backend/.env
+
+# Node
+node_modules/
+.next/
+out/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+frontend/.env.local
+frontend/.env
+
+# Logs and misc
+*.log
+.DS_Store
+Thumbs.db
+
+# Local planning / tooling state
+.freebuff/
+.planning/
+task_plan.md
+progress.md
+findings.md
