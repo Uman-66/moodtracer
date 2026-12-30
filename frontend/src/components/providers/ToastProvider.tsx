@@ -24,9 +24,9 @@ const ICONS = {
 } as const;
 
 const ICON_COLORS: Record<ToastKind, string> = {
-  success: "text-accent",
+  success: "text-teal",
   error: "text-danger",
-  info: "text-muted",
+  info: "text-accent",
 };
 
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -53,7 +53,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-4 bottom-4 z-[80] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-96"
+        className="pointer-events-none fixed inset-x-4 bottom-4 z-[80] flex flex-col items-stretch gap-2 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[380px]"
       >
         {items.map((item) => {
           const Icon = ICONS[item.kind];
@@ -61,17 +61,17 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <div
               key={item.id}
               role={item.kind === "error" ? "alert" : "status"}
-              className="pointer-events-auto flex items-start gap-3 rounded-2xl border border-border bg-surface-2 px-4 py-3 text-sm text-text shadow-pop animate-pop-in"
+              className="pointer-events-auto flex items-start gap-3 rounded-[12px] border border-border-strong/80 bg-surface-3 px-4 py-3.5 text-[13px] text-text shadow-pop"
             >
-              <Icon size={18} className={`mt-0.5 shrink-0 ${ICON_COLORS[item.kind]}`} aria-hidden="true" />
+              <Icon size={16} className={`mt-0.5 shrink-0 ${ICON_COLORS[item.kind]}`} aria-hidden="true" />
               <p className="min-w-0 flex-1 break-words leading-snug">{item.message}</p>
               <button
                 type="button"
                 onClick={() => dismiss(item.id)}
                 aria-label="Dismiss notification"
-                className="rounded-lg p-1 text-muted transition-colors hover:bg-surface-2 hover:text-text"
+                className="-mr-1 rounded-lg p-1 text-muted transition-colors hover:bg-white/5 hover:text-text"
               >
-                <X size={14} aria-hidden="true" />
+                <X size={13} aria-hidden="true" />
               </button>
             </div>
           );

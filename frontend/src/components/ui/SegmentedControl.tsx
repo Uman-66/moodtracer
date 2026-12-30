@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  SegmentedControl as AstryxSegmentedControl,
+  SegmentedControlItem,
+} from "@astryxdesign/core/SegmentedControl";
+
 interface Option<T extends string | number> {
   value: T;
   label: string;
@@ -13,30 +18,30 @@ interface SegmentedControlProps<T extends string | number> {
   size?: "sm" | "md";
 }
 
-export function SegmentedControl<T extends string | number>({ options, value, onChange, ariaLabel, size = "md" }: SegmentedControlProps<T>) {
+/**
+ * Shared segmented control, built on Astryx's SegmentedControl. The public API
+ * stays generic so callers keep their typed values.
+ */
+export function SegmentedControl<T extends string | number>({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+  size = "md",
+}: SegmentedControlProps<T>) {
   return (
-    <div
-      role="radiogroup"
-      aria-label={ariaLabel}
-      className={`inline-flex items-center gap-1 rounded-xl border border-border bg-surface p-1 ${size === "sm" ? "text-xs" : "text-sm"}`}
+    <AstryxSegmentedControl
+      value={String(value)}
+      onChange={(next: string) => {
+        const match = options.find((option) => String(option.value) === next);
+        if (match) onChange(match.value);
+      }}
+      label={ariaLabel}
+      size={size === "sm" ? "sm" : "md"}
     >
-      {options.map((option) => {
-        const active = option.value === value;
-        return (
-          <button
-            key={String(option.value)}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => onChange(option.value)}
-            className={`rounded-lg px-3 py-1.5 font-medium transition-colors ${
-              active ? "bg-surface-2 text-text shadow-sm" : "text-text-2 hover:text-text"
-            }`}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
+      {options.map((option) => (
+        <SegmentedControlItem key={String(option.value)} value={String(option.value)} label={option.label} />
+      ))}
+    </AstryxSegmentedControl>
   );
 }

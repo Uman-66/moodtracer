@@ -2,7 +2,7 @@
 
 A single-user mood journal. Every day gets one mood score from 1 to 10, one fixed colour and an optional note, title and tags. The year view shows all 365/366 days as small coloured squares so the emotional shape of a year is visible at a glance.
 
-- **Frontend:** Next.js (App Router) · React · TypeScript · Tailwind CSS · Lucide icons · Recharts
+- **Frontend:** Next.js (App Router) · React · TypeScript · Tailwind CSS · Astryx (Theme, SegmentedControl) · Lucide icons · Recharts
 - **Backend:** Python · FastAPI · Pydantic · SQLAlchemy 2 · psycopg 3
 - **Database:** PostgreSQL (Supabase) in production · SQLite for local development and tests
 - **No login, no accounts, no profiles, no social features.**
@@ -19,7 +19,9 @@ A single-user mood journal. Every day gets one mood score from 1 to 10, one fixe
 │   │   ├── moods.py          canonical 10-level mood → colour mapping
 │   │   ├── routers/          entries, calendar, analytics, tags, data (export/import)
 │   │   └── services/         analytics, calendars, backup (all calculations live here)
-│   ├── tests/                pytest suite (51 tests)
+│   ├── scripts/seed_test_data.py  isolated synthetic test database (never production)
+│   ├── scripts/synthetic_data.py   deterministic 2024 + 2026 synthetic dataset
+│   ├── tests/                pytest suite (includes the 12 synthetic scenarios)
 │   ├── requirements.txt
 │   └── .env.example
 ├── frontend/                 Next.js app
@@ -28,6 +30,11 @@ A single-user mood journal. Every day gets one mood score from 1 to 10, one fixe
 │   ├── src/components/       layout, mood, calendar, charts, entries, ui, providers
 │   ├── src/lib/              api client, types, mood-colour utility, local-date helpers, hooks
 │   └── .env.example
+├── design/                   standalone Hairline figure of the year grid
+│   ├── year-pixels.js        figure source
+│   ├── hairline-year-pixels.html  self-contained bench page
+│   └── hairline-year-pixels-look.png / -blind.png / -motion.png
+├── screenshots/              before, after and synthetic-data captures
 ├── supabase/migrations/20261230000001_init_mood_tracker.sql
 ├── render.yaml
 └── README.md
@@ -50,17 +57,21 @@ Ten levels, red (bad) → green (excellent). The mapping lives in exactly two pl
 | 9 | Excellent | `#2EAD59` |
 | 10 | Outstanding | `#087F46` |
 
-Days without an entry use the neutral gray `--empty-cell` (`#303036`), never a mood colour. Numeric scores and labels always accompany colours. A full legend appears on every calendar page.
+Days without an entry use the neutral slate `--empty-cell` (`#363D5E`), never a mood colour. Numeric scores and labels always accompany colours. A full legend appears on every calendar page.
 
 ## Interface
 
-**Dark theme only.** One set of CSS tokens in `frontend/src/app/globals.css`: background `#09090B`, sidebar `#0C0C0F`, cards `#141417`, elevated surfaces `#1C1C21`, borders `#27272A`, primary text `#FAFAFA`, secondary `#A1A1AA`, muted `#71717A`, unrecorded days `#303036`. There is no light theme, theme selector or system-theme switching.
+**Dark theme only, tinted glass.** The canvas is a deep indigo (`#1A1D33`) with soft aurora pools of plum, blue, rose and teal and a faint dot-paper texture. Panels are translucent white panes (`rgba(255,255,255,0.065)` for cards, `0.09` and `0.135` for raised surfaces) with 1px white hairlines (`rgba(255,255,255,0.12)`) and backdrop blur, so the aurora shows through softly. The sidebar, mobile bar, modal and toast use the same frosted glass. Text is `#F5F3FB` primary, `#C7C4DC` secondary, `#9894B0` muted; unrecorded days are slate `#363D5E`. The accent palette is lavender `#A78BFA` (primary), muted purple `#8B7ACB`, dusty rose `#D98CA3`, warm peach `#E9A77E`, soft blue `#80A9D6` and teal `#72B7AD`. Green is not a UI accent; it appears only in mood colours and the small teal saved state. There is no light theme, theme selector or system-theme switching. Astryx (`@astryxdesign/core`, `@astryxdesign/theme-neutral`, `@astryxdesign/cli` pinned to 0.7.36) provides the app theme wrapper and the segmented controls in Settings and Insights; the rest of the tokens and components are local.
 
-**Dashboard.** Header with the date and a time-aware greeting; an inline check-in card for today (10 mood tiles, optional journal note, save/edit); four stat cards (average mood, recorded days, current streak, best day); the continuous Year in Pixels chart; and recent activity.
+**Typography and identity.** Instrument Serif for page titles, section headings and journal reading, Geist for interface text and Geist Mono for dates, counts and readouts. The brand mark is a short rising line with three dots, next to the serif `Moodtracer` wordmark and "A year in pixels" tagline. Navigation and section headings are sentence case without icons. Charts use straight segments, square marks and square bars.
 
-**Editing any entry.** Clicking a recorded day in the monthly, weekly, yearly chart or the dashboard opens the entry's details first; the details view has an **Edit** button. The edit form keeps the date fixed and lets you change mood, title, notes and tags. Saving sends `PUT /api/entries/{id}` with only the changed fields, so the original `id` and `created_at` are kept and `updated_at` always moves forward, including for tag-only edits. Cancelling, closing or pressing Escape on a changed form asks before discarding. Every view refreshes after a save or delete without flashing back to a loading state. One entry per date is enforced by a unique constraint in the database.
+**Dashboard.** Five calm sections: (A) "Your days, your story." with the date, today's check-in status and a short line; (B) the daily check-in card with ten mood tiles, the selected mood label and description, an optional note and save/edit controls; (C) "Year in pixels" with a year selector, recorded-day count, compact legend and the continuous grid; (D) three metrics: average mood this month, days tracked this month and the current check-in streak; (E) the latest three entries with a "View all" link to the Journal. Advanced statistics live on the Insights page.
 
-**Year in Pixels.** One continuous grid for the whole year (`frontend/src/components/calendar/YearGrid.tsx`): weeks run left to right as columns (Monday to Sunday as rows), months are marked by subtle labels above their first week, and weekday labels (Mon, Wed, Fri) sit on the left. Recorded days use the 10 mood colours, missing days use `#303036`. Hover or focus shows date, mood score, label and whether notes exist; clicking opens the entry (or a new check-in form for empty days). Leap years render 366 days. Squares stay 15px and the chart scrolls horizontally on narrow screens instead of shrinking.
+**Editing any entry.** Clicking a recorded day in the monthly, weekly, yearly chart or the dashboard opens the entry's details first; the details view has an **Edit entry** button. The edit form keeps the date fixed and lets you change mood, title, notes and tags. Saving sends `PUT /api/entries/{id}` with only the changed fields, so the original `id` and `created_at` are kept and `updated_at` always moves forward, including for tag-only edits. Cancelling, closing or pressing Escape on a changed form asks before discarding. Every view refreshes after a save or delete without flashing back to a loading state. One entry per date is enforced by a unique constraint in the database.
+
+**Year in Pixels.** One continuous grid for the whole year (`frontend/src/components/calendar/YearGrid.tsx`): weeks run left to right as columns (Monday to Sunday as rows), months are marked by labels above their first week, and weekday labels (Mon, Wed, Fri) sit on the left. Recorded days use the 10 mood colours, missing days use `#363D5E`. The grid answers the pointer like a field: cells lift, brighten and lean toward the pointer with a smooth falloff inside 2.6 cells, and the hovered cell gets an outline. A readout line under the grid shows the hovered or focused day (date, mood score and label, note state); with no pointer on the grid it shows the latest recorded day. Clicking opens the entry (or a new check-in form for empty days). Leap years render 366 days. Squares stay 14px and the chart scrolls horizontally on narrow screens instead of shrinking.
+
+**Hairline figure.** `design/hairline-year-pixels.html` is a standalone, self-contained page of the Year in Pixels grid drawn in the Hairline style: a rounded tray of 60 square pixels in 12 month columns and 5 week rows, with a mood dune at rest, a 3 × 3 dot mark on the June peak, and a pointer that lifts a mound around the chosen pixel on springs. The slider sets the field radius (1.5, 2.6, 4.5 cells), the theme button switches light and dark, and Play walks a tour of three pixels. Open the file directly, or add `?play=1` to start the tour. `design/year-pixels.js` is the source; `hairline-year-pixels-look.png`, `-blind.png` and `-motion.png` are its look sheet, thumbnail pair and motion strip.
 
 ## Database
 
@@ -112,6 +123,25 @@ Interactive docs: `/docs` (Swagger) and `/redoc`.
 | POST | `/api/import?on_conflict=skip\|overwrite` | Import (skip by default) |
 
 Errors are always `{"detail": "..."}`. Validation errors return 422, missing records 404, duplicates 409. Unexpected errors return a generic 500 without database details. Request bodies and journal text are never logged.
+
+## Test environment (synthetic data only)
+
+Development and visual QA use a separate local SQLite file, `backend/moodtracer.test.db`. It is never the personal database (`backend/moodtracer.db`) and never Supabase. No second Supabase project is configured, so the isolated local database is the test environment. The seeding script refuses any non-SQLite `DATABASE_URL` and any SQLite file that is not named `moodtracer.test.db`.
+
+The synthetic dataset is deterministic and covers 2024 (leap year, 366 days) and 2026 (365 days) with missing days, broken streaks, consecutive streaks, all ten mood scores, notes with and without titles, multiple tags, and good and difficult periods. Every synthetic entry carries the `Synthetic` tag so test records are always identifiable.
+
+```bash
+cd backend
+.venv/Scripts/python.exe scripts/seed_test_data.py
+DATABASE_URL=sqlite:///./moodtracer.test.db .venv/Scripts/python.exe -m uvicorn app.main:app --port 8001
+
+# in a second terminal (frontend against the test backend)
+cd frontend
+npm run build
+API_URL=http://127.0.0.1:8001 npx next start --hostname 127.0.0.1 --port 3001
+```
+
+In PowerShell, set `$env:DATABASE_URL = "sqlite:///./moodtracer.test.db"` (and `$env:API_URL = "http://127.0.0.1:8001"`) before the commands. Production configuration and `backend/moodtracer.db` are never modified by these steps, and synthetic records are never imported into the real journal. `backend/tests/test_synthetic_scenarios.py` runs twelve end-to-end checks against generated synthetic data: new entry, edit, delete, duplicate date, monthly calendar, weekly calendar, Year in Pixels, mood averages, distribution, streaks, export and import.
 
 ## Local development
 

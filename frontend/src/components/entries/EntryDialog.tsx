@@ -1,6 +1,5 @@
 "use client";
 
-import { FilePenLine, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, api, errorMessage } from "@/lib/api";
 import { formatLong, formatMedium, timestampLabel } from "@/lib/dates";
@@ -13,7 +12,6 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Modal } from "@/components/ui/Modal";
 import { LoadingBlock } from "@/components/ui/States";
-import { MoodBadge } from "@/components/mood/MoodBadge";
 import { EntryForm, type EntryFormValues } from "./EntryForm";
 
 export type EntryModalState =
@@ -163,7 +161,6 @@ export function EntryDialog({ state, onClose, onSwitchToEdit }: EntryDialogProps
             extraActions={
               state.mode === "edit" ? (
                 <Button variant="danger-ghost" onClick={() => setConfirmDelete(true)} disabled={saving} size="sm">
-                  <Trash2 size={14} aria-hidden="true" />
                   Delete
                 </Button>
               ) : null
@@ -204,22 +201,29 @@ export function EntryDialog({ state, onClose, onSwitchToEdit }: EntryDialogProps
 function EntryView({ entry, onEdit, onDelete }: { entry: Entry; onEdit: () => void; onDelete: () => void }) {
   const mood = getMood(entry.mood_score);
   return (
-    <div className="space-y-5">
-      <div
-        className="flex items-center gap-4 rounded-2xl p-4 sm:p-5"
-        style={{ backgroundColor: mood?.color, color: moodInk(entry.mood_score) }}
-      >
-        <span className="font-display text-4xl font-bold leading-none tabular-nums">{entry.mood_score}</span>
-        <div>
-          <p className="text-lg font-semibold leading-tight">{entry.mood_label}</p>
-          <p className="text-sm opacity-80">{mood?.description}</p>
+    <div className="space-y-6">
+      <div className="flex items-center gap-4">
+        <span
+          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[12px] text-[28px] font-semibold tabular-nums"
+          style={{ backgroundColor: mood?.color, color: moodInk(entry.mood_score) }}
+        >
+          {entry.mood_score}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-display text-[26px] leading-none text-text">{entry.mood_label}</p>
+          <p className="mt-1.5 text-[13px] text-text-2">{mood?.description}</p>
         </div>
+        <span className="shrink-0 font-mono text-[10.5px] tabular-nums text-muted">{entry.mood_score} / 10</span>
       </div>
 
+      <div className="h-px bg-hairline" aria-hidden="true" />
+
       <div>
-        <h3 className="mb-1.5 text-sm font-medium">Journal</h3>
+        <h3 className="mb-2.5 text-[11.5px] text-muted">Journal</h3>
         {entry.notes ? (
-          <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-text">{entry.notes}</p>
+          <p className="whitespace-pre-wrap break-words font-display text-[20px] leading-[1.75] text-text/95">
+            {entry.notes}
+          </p>
         ) : (
           <p className="text-sm text-muted">No notes for this day.</p>
         )}
@@ -227,15 +231,12 @@ function EntryView({ entry, onEdit, onDelete }: { entry: Entry; onEdit: () => vo
 
       {entry.tags.length > 0 ? (
         <div>
-          <h3 className="mb-1.5 text-sm font-medium">Tags</h3>
-          <div className="flex flex-wrap gap-2">
+          <h3 className="mb-2.5 text-[11.5px] text-muted">Tags</h3>
+          <div className="flex flex-wrap gap-x-4 gap-y-2">
             {entry.tags.map((tag) => (
-              <span
-                key={tag.id}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-medium text-text-2"
-              >
+              <span key={tag.id} className="inline-flex items-center gap-1.5 text-xs text-text-2">
                 <span
-                  className="inline-block h-2 w-2 rounded-full"
+                  className="inline-block h-1.5 w-1.5 rounded-full"
                   style={{ backgroundColor: tag.color ?? "var(--muted)" }}
                   aria-hidden="true"
                 />
@@ -246,21 +247,17 @@ function EntryView({ entry, onEdit, onDelete }: { entry: Entry; onEdit: () => vo
         </div>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+      <div className="flex flex-wrap items-center gap-2 border-t border-hairline pt-5">
         <Button variant="danger-ghost" onClick={onDelete} size="sm">
-          <Trash2 size={14} aria-hidden="true" />
           Delete
         </Button>
-        <div className="ml-auto flex items-center gap-2">
-          <MoodBadge score={entry.mood_score} size="sm" />
-          <Button onClick={onEdit} size="sm">
-            <FilePenLine size={14} aria-hidden="true" />
-            Edit entry
-          </Button>
-        </div>
+        <Button onClick={onEdit} size="sm" className="ml-auto">
+          Edit entry
+        </Button>
       </div>
-      <p className="text-xs text-muted">
-        Saved {timestampLabel(entry.created_at)} · Updated {timestampLabel(entry.updated_at)}
+      <p className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[10.5px] text-muted">
+        <span>Saved {timestampLabel(entry.created_at)}</span>
+        <span>Updated {timestampLabel(entry.updated_at)}</span>
       </p>
     </div>
   );

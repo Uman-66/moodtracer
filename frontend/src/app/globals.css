@@ -1,23 +1,59 @@
-@import "tailwindcss";
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
 
-/* Dark-only design tokens. Mood colours are the only strong colour in the app. */
+@import "tailwindcss";
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+
+/*
+ * Moodtracer design tokens — dark only, tinted indigo with frosted glass panels.
+ * Surfaces are translucent white panes over an aurora canvas, so the colour
+ * behind them shows through softly. Lavender is the single interface accent;
+ * the ten mood colours carry all other strong colour.
+ */
 :root {
-  --bg: #09090b;
-  --sidebar: #0c0c0f;
-  --surface: #141417;
-  --surface-2: #1c1c21;
-  --border: #27272a;
-  --text: #fafafa;
-  --text-2: #a1a1aa;
-  --muted: #71717a;
-  --accent: #86c3a0;
-  --accent-ink: #07130c;
-  --accent-soft: #16241d;
-  --danger: #f87171;
-  --danger-soft: #2a1616;
-  --empty-cell: #303036;
-  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.02);
-  --shadow-pop: 0 24px 64px -20px rgba(0, 0, 0, 0.85);
+  --bg: #1a1d33;
+  --sidebar: #1b1e38;
+  --surface: rgba(255, 255, 255, 0.065);
+  --surface-2: rgba(255, 255, 255, 0.09);
+  --surface-3: rgba(255, 255, 255, 0.135);
+
+  --border: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.2);
+  --hairline: rgba(255, 255, 255, 0.12);
+
+  --text: #f5f3fb;
+  --text-2: #c7c4dc;
+  --muted: #9894b0;
+
+  --accent: #a78bfa;
+  --accent-hover: #b9a2ff;
+  --accent-ink: #17112a;
+  --accent-soft: rgba(167, 139, 250, 0.14);
+  --purple: #8b7acb;
+  --rose: #d98ca3;
+  --peach: #e9a77e;
+  --blue: #80a9d6;
+  --teal: #72b7ad;
+
+  --success: #72b7ad;
+  --success-soft: rgba(114, 183, 173, 0.14);
+  --danger: #f08a8a;
+  --danger-soft: rgba(240, 138, 138, 0.12);
+
+  /* Neutral cell for days without an entry (never a mood colour) */
+  --empty-cell: #363d5e;
+
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --shadow-raise: 0 18px 40px -26px rgba(6, 8, 24, 0.85);
+  --shadow-pop: 0 28px 80px -24px rgba(5, 7, 22, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
   color-scheme: dark;
 }
 
@@ -26,18 +62,31 @@
   --color-sidebar: var(--sidebar);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-hairline: var(--hairline);
   --color-text: var(--text);
   --color-text-2: var(--text-2);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --color-purple: var(--purple);
+  --color-rose: var(--rose);
+  --color-peach: var(--peach);
+  --color-blue: var(--blue);
+  --color-teal: var(--teal);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: var(--font-fraunces), "Iowan Old Style", Georgia, serif;
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-instrument), Georgia, "Times New Roman", serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
   --shadow-card: var(--shadow-card);
+  --shadow-raise: var(--shadow-raise);
   --shadow-pop: var(--shadow-pop);
 }
 
@@ -47,10 +96,23 @@ body {
 }
 
 body {
-  background: var(--bg);
+  background-color: var(--bg);
+  /* Aurora canvas: soft plum, blue, rose and teal light over indigo, under a faint dot paper. */
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.055) 0.7px, transparent 0.7px),
+    radial-gradient(1100px 720px at 8% -10%, rgba(139, 124, 203, 0.46), transparent 62%),
+    radial-gradient(900px 700px at 96% 0%, rgba(74, 130, 190, 0.4), transparent 60%),
+    radial-gradient(820px 620px at 78% 96%, rgba(214, 128, 160, 0.24), transparent 64%),
+    radial-gradient(720px 560px at 2% 88%, rgba(72, 165, 158, 0.24), transparent 64%),
+    linear-gradient(180deg, #1b1e38 0%, #191b32 52%, #1d1a33 100%);
+  background-size: 20px 20px, auto, auto, auto, auto, auto;
+  background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
 }
 
@@ -59,11 +121,29 @@ body {
 }
 
 ::selection {
-  background: var(--accent-soft);
+  background: rgba(167, 139, 250, 0.32);
   color: var(--text);
 }
 
-:focus-visible {
+/* Glass: translucent surface panes blur the aurora behind them and keep a faint top sheen. */
+[class~="bg-surface"],
+[class~="bg-surface-2"],
+[class~="bg-surface-3"] {
+  -webkit-backdrop-filter: blur(22px) saturate(1.35);
+  backdrop-filter: blur(22px) saturate(1.35);
+}
+
+[class~="bg-surface"] {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.015) 46%, rgba(255, 255, 255, 0));
+}
+
+[class~="bg-bg/50"] {
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+/* Focus: visible on controls, never doubled on text inputs. */
+:where(a, button, [role="button"], summary):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
@@ -73,60 +153,24 @@ select option {
   color: var(--text);
 }
 
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.animate-fade-up {
-  animation: fade-up 0.3s ease-out both;
-}
-
-.animate-fade-in {
-  animation: fade-in 0.2s ease-out both;
-}
-
-.animate-pop-in {
-  animation: pop-in 0.22s ease-out both;
+input[type="date"] {
+  color-scheme: dark;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-up,
-  .animate-fade-in,
-  .animate-pop-in {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
 .scrollbar-thin {
   scrollbar-width: thin;
-  scrollbar-color: var(--border) transparent;
+  scrollbar-color: var(--border-strong) transparent;
 }
 
 .scrollbar-thin::-webkit-scrollbar {
@@ -135,10 +179,10 @@ select option {
 }
 
 .scrollbar-thin::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: var(--border-strong);
   border-radius: 9999px;
 }
 
-input[type="date"] {
-  color-scheme: dark;
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
 }

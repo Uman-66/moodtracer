@@ -116,7 +116,7 @@ describe("YearGrid (continuous Year in Pixels)", () => {
     expect(empty.style.backgroundColor).toBe("var(--empty-cell)");
   });
 
-  it("shows date, mood score, label and note availability on hover, and opens the day on click", () => {
+  it("shows date, mood score, label and note availability in the readout, and opens the day on click", () => {
     const onSelect = vi.fn();
     const data = buildYear(2026, {
       "2026-06-15": {
@@ -131,26 +131,41 @@ describe("YearGrid (continuous Year in Pixels)", () => {
     const { container } = render(<YearGrid data={data} onSelectDate={onSelect} />);
 
     const day = container.querySelector('button[data-date="2026-06-15"]') as HTMLElement;
-    fireEvent.mouseEnter(day, { clientX: 300, clientY: 400 });
-    const tooltip = screen.getByRole("tooltip");
-    expect(tooltip).toHaveTextContent("Monday, 15 June 2026");
-    expect(tooltip).toHaveTextContent("7 · Good");
-    expect(tooltip).toHaveTextContent("No notes");
-    expect(tooltip).not.toHaveTextContent("Has notes");
-
-    fireEvent.mouseLeave(day);
-    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+    fireEvent.mouseEnter(day);
+    const readout = screen.getByRole("status");
+    expect(readout).toHaveTextContent("Monday, 15 June 2026");
+    expect(readout).toHaveTextContent("Good, 7 of 10");
+    expect(readout).toHaveTextContent("No notes");
+    expect(readout).not.toHaveTextContent("Has notes");
 
     fireEvent.click(day);
     expect(onSelect).toHaveBeenCalledWith("2026-06-15");
   });
 
-  it("shows a tooltip when a missing day receives keyboard focus", () => {
+  it("lifts the cells near the pointer and leaves far days still", () => {
+    const data = buildYear(2026, {
+      "2026-06-15": { has_entry: true, mood_score: 7, mood_label: "Good", mood_color: "#9CCC65" },
+    });
+    const { container } = render(<YearGrid data={data} onSelectDate={() => undefined} />);
+    const day = container.querySelector('button[data-date="2026-06-15"]') as HTMLElement;
+    const neighbour = container.querySelector('button[data-date="2026-06-16"]') as HTMLElement;
+    const far = container.querySelector('button[data-date="2026-01-01"]') as HTMLElement;
+
+    fireEvent.mouseEnter(day);
+    expect(day.style.transform).toMatch(/translateY/);
+    expect(neighbour.style.transform).toMatch(/translateY/);
+    expect(far.style.transform).toBe("");
+  });
+
+  it("updates the readout when a missing day receives keyboard focus", () => {
     const data = buildYear(2026);
     const { container } = render(<YearGrid data={data} onSelectDate={() => undefined} />);
+    expect(screen.getByRole("status")).toHaveTextContent("No days recorded yet");
     const day = container.querySelector('button[data-date="2026-01-01"]') as HTMLElement;
     fireEvent.focus(day);
-    expect(screen.getByRole("tooltip")).toHaveTextContent("No entry");
+    const readout = screen.getByRole("status");
+    expect(readout).toHaveTextContent("Thursday, 1 January 2026");
+    expect(readout).toHaveTextContent("No entry");
   });
 
   it("marks today and the selected day", () => {

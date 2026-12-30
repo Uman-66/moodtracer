@@ -1,9 +1,9 @@
 "use client";
 
-import { Plus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { errorMessage } from "@/lib/api";
 import type { Tag, TagWithCount } from "@/lib/types";
+import { fieldClass } from "@/lib/ui";
 import { Button } from "@/components/ui/Button";
 
 interface TagPickerProps {
@@ -37,7 +37,9 @@ export function TagPicker({ tags, selectedIds, onToggle, onCreateTag }: TagPicke
   return (
     <div>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Tags">
-        {tags.length === 0 ? <p className="text-xs text-muted">No tags yet. Create one below, like “Work” or “Family”.</p> : null}
+        {tags.length === 0 ? (
+          <p className="text-xs text-muted">No tags yet. Create one below, like “Work” or “Family”.</p>
+        ) : null}
         {tags.map((tag) => {
           const active = selectedIds.includes(tag.id);
           return (
@@ -46,15 +48,15 @@ export function TagPicker({ tags, selectedIds, onToggle, onCreateTag }: TagPicke
               type="button"
               aria-pressed={active}
               onClick={() => onToggle(tag.id)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors duration-150 ${
                 active
-                  ? "border-accent bg-accent text-accent-ink"
-                  : "border-border bg-surface text-text-2 hover:border-white/20 hover:text-text"
+                  ? "border-accent/70 bg-accent/15 text-text"
+                  : "border-hairline bg-transparent text-text-2 hover:border-border-strong hover:text-text"
               }`}
             >
               <span
-                className="inline-block h-2 w-2 rounded-full"
-                style={{ backgroundColor: tag.color ?? (active ? "var(--accent-ink)" : "var(--text-2)") }}
+                className="inline-block h-1.5 w-1.5 rounded-full"
+                style={{ backgroundColor: tag.color ?? (active ? "var(--accent)" : "var(--text-2)") }}
                 aria-hidden="true"
               />
               {tag.name}
@@ -80,15 +82,14 @@ export function TagPicker({ tags, selectedIds, onToggle, onCreateTag }: TagPicke
           }}
           maxLength={50}
           placeholder="New tag name"
-          className="h-9 w-44 rounded-xl border border-border bg-bg px-3 text-sm text-text outline-none transition-colors placeholder:text-muted focus:border-accent"
+          className={`${fieldClass} h-8 w-44! rounded-[8px] px-3 py-1 text-xs`}
         />
         <Button variant="secondary" size="sm" onClick={(event) => void handleCreate(event)} loading={creating} disabled={!name.trim()}>
-          <Plus size={14} aria-hidden="true" />
           Add tag
         </Button>
       </div>
       {createError ? (
-        <p role="alert" className="mt-1.5 text-xs text-danger">
+        <p role="alert" className="mt-2 text-xs text-danger">
           {createError}
         </p>
       ) : null}

@@ -1,9 +1,9 @@
 "use client";
 
-import { CalendarDays } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { formatLong } from "@/lib/dates";
 import type { EntryPayload, MoodScore, Tag, TagWithCount } from "@/lib/types";
+import { fieldClass } from "@/lib/ui";
 import { MoodSelector } from "@/components/mood/MoodSelector";
 import { Button } from "@/components/ui/Button";
 import { TagPicker } from "./TagPicker";
@@ -30,8 +30,9 @@ interface EntryFormProps {
   extraActions?: ReactNode;
 }
 
-export const inputClass =
-  "w-full rounded-xl border border-border bg-bg px-3.5 py-2.5 text-sm text-text outline-none transition-colors placeholder:text-muted focus:border-accent";
+export const inputClass = fieldClass;
+
+const labelClass = "mb-2 block text-[12px] font-medium text-text-2";
 
 export function EntryForm({
   initial,
@@ -97,19 +98,17 @@ export function EntryForm({
   };
 
   return (
-    <form id="entry-form" onSubmit={handleSubmit} className="space-y-5" noValidate>
+    <form id="entry-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
       {lockDate ? (
         <div>
-          <p className="mb-1.5 text-sm font-medium">Date</p>
-          <div className="flex h-11 max-w-64 items-center gap-2.5 rounded-xl border border-border bg-surface-2 px-3.5 text-sm text-text-2">
-            <CalendarDays size={15} className="shrink-0 text-muted" aria-hidden="true" />
+          <p className={labelClass}>Date</p>
+          <div className="flex h-10 max-w-64 items-center rounded-[10px] border border-hairline bg-bg/50 px-3.5 font-mono text-[11.5px] text-text-2">
             <span className="truncate">{formatLong(entryDate)}</span>
           </div>
-          <p className="mt-1.5 text-xs text-muted">The date stays fixed when you edit an entry.</p>
         </div>
       ) : (
         <div>
-          <label htmlFor="entry-date" className="mb-1.5 block text-sm font-medium">
+          <label htmlFor="entry-date" className={labelClass}>
             Date
           </label>
           <input
@@ -122,19 +121,18 @@ export function EntryForm({
             onChange={(event) => setEntryDate(event.target.value)}
             className={`${inputClass} max-w-56`}
           />
-          <p className="mt-1.5 text-xs text-muted">One entry per date. Past dates are welcome for historical check-ins.</p>
         </div>
       )}
 
       <fieldset>
-        <legend className="mb-2 text-sm font-medium">
+        <legend className={`${labelClass} mb-2`}>
           Mood <span className="font-normal text-muted">(required)</span>
         </legend>
         <MoodSelector value={moodScore} onChange={setMoodScore} />
       </fieldset>
 
       <div>
-        <label htmlFor="entry-title" className="mb-1.5 block text-sm font-medium">
+        <label htmlFor="entry-title" className={labelClass}>
           Title <span className="font-normal text-muted">(optional)</span>
         </label>
         <input
@@ -143,34 +141,33 @@ export function EntryForm({
           value={title}
           maxLength={200}
           onChange={(event) => setTitle(event.target.value)}
-          placeholder="A short headline for the day"
+          placeholder="A short headline"
           className={inputClass}
         />
       </div>
 
       <div>
-        <label htmlFor="entry-notes" className="mb-1.5 block text-sm font-medium">
+        <label htmlFor="entry-notes" className={labelClass}>
           Journal <span className="font-normal text-muted">(optional)</span>
         </label>
         <textarea
           id="entry-notes"
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
-          rows={7}
+          rows={3}
           placeholder="What happened today? What do you want to remember?"
-          className={`${inputClass} min-h-36 resize-y leading-relaxed`}
+          className={`${inputClass} min-h-20 resize-y rounded-[12px] px-4 py-2.5 leading-7`}
         />
-        <p className="mt-1.5 text-xs text-muted">Write as much or as little as you like. A mood alone is enough.</p>
       </div>
 
       <div>
-        <p className="mb-2 text-sm font-medium">
+        <p className={labelClass}>
           Tags <span className="font-normal text-muted">(optional)</span>
         </p>
         <TagPicker tags={allTags} selectedIds={tagIds} onToggle={toggleTag} onCreateTag={handleCreateTag} />
       </div>
 
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline pt-3">
         {extraActions ? <div className="mr-auto">{extraActions}</div> : null}
         <Button variant="secondary" onClick={onCancel} disabled={saving}>
           {cancelLabel}

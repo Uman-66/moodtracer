@@ -1,6 +1,5 @@
 "use client";
 
-import { Download, FileJson, Info, Upload } from "lucide-react";
 import { useRef, useState, type ChangeEvent } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { useRefreshData } from "@/components/providers/DataProvider";
@@ -33,7 +32,7 @@ interface PendingImport {
 }
 
 const linkButtonClass =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-border bg-surface px-4 text-sm font-medium text-text transition-colors hover:bg-surface-2";
+  "inline-flex h-9 items-center justify-center rounded-[10px] border border-hairline px-3.5 text-[13px] font-medium text-text transition-colors duration-150 hover:border-border-strong hover:bg-white/[0.045]";
 
 const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 
@@ -90,65 +89,66 @@ export default function SettingsPage() {
   };
 
   return (
-    <div>
-      <PageHeader title="Settings" description="A few preferences for how Moodtracer behaves, plus your data." />
+    <div className="mx-auto max-w-3xl">
+      <PageHeader title="Settings" />
 
-      <div className="space-y-6">
+      <div className="space-y-8">
         <Card>
           <CardTitle>Preferences</CardTitle>
-          <div className="space-y-5">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div className="divide-y divide-hairline">
+            <div className="flex flex-col gap-3 pb-6 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-sm font-medium">Default calendar view</p>
-                <p className="text-xs text-text-2">Used by the “Open calendar” shortcut on the Dashboard.</p>
+                <p className="text-[13px] font-medium text-text">Default calendar view</p>
+                <p className="mt-1 text-xs leading-relaxed text-text-2">
+                  Opened by the calendar link on the Overview page.
+                </p>
               </div>
               <SegmentedControl options={VIEW_OPTIONS} value={defaultView} onChange={setDefaultView} ariaLabel="Default calendar view" />
             </div>
-            <div className="flex flex-col gap-2 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 py-6 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-sm font-medium">Week starts on</p>
-                <p className="text-xs text-text-2">Controls the weekly view and the weekday order of monthly calendars.</p>
+                <p className="text-[13px] font-medium text-text">Week starts on</p>
+                <p className="mt-1 text-xs leading-relaxed text-text-2">
+                  Sets the weekly view and the weekday order of monthly calendars.
+                </p>
               </div>
               <SegmentedControl options={WEEK_OPTIONS} value={weekStart} onChange={setWeekStart} ariaLabel="Week starting day" />
             </div>
-            <div className="flex flex-col gap-2 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 pt-6 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-sm font-medium">Appearance</p>
-                <p className="text-xs text-text-2">Moodtracer uses one dark theme everywhere, so your mood colours stay the focus.</p>
+                <p className="text-[13px] font-medium text-text">Appearance</p>
+                <p className="mt-1 text-xs leading-relaxed text-text-2">
+                  One dark theme, so your mood colours stay the focus.
+                </p>
               </div>
-              <span className="inline-flex h-10 items-center rounded-xl border border-border bg-surface-2 px-3.5 text-sm text-text-2">
-                Dark only
-              </span>
+              <span className="text-[13px] text-text-2">Dark only</span>
             </div>
           </div>
         </Card>
 
         <Card>
           <CardTitle>Your data</CardTitle>
-          <div className="space-y-6">
+          <div className="space-y-7">
             <div>
-              <p className="text-sm font-medium">Export</p>
-              <p className="mb-3 mt-0.5 text-xs text-text-2">
-                JSON includes every entry, every tag and the links between them, so it can be imported again. CSV is a
-                spreadsheet-friendly copy (export only).
+              <h3 className="text-[13px] font-medium text-text">Export</h3>
+              <p className="mb-4 mt-1.5 text-xs leading-relaxed text-text-2">
+                JSON includes entries, tags and their links, and can be imported again. CSV is for spreadsheets only.
               </p>
               <div className="flex flex-wrap gap-2">
                 <a href={api.exportUrl("json")} download className={linkButtonClass}>
-                  <FileJson size={16} aria-hidden="true" />
                   Export JSON backup
                 </a>
                 <a href={api.exportUrl("csv")} download className={linkButtonClass}>
-                  <Download size={16} aria-hidden="true" />
                   Export CSV
                 </a>
               </div>
             </div>
 
-            <div className="border-t border-border pt-5">
-              <p className="text-sm font-medium">Import backup</p>
-              <p className="mb-3 mt-0.5 text-xs text-text-2">
-                Choose a JSON backup exported from Moodtracer. You will see exactly what will happen before anything is
-                saved. Existing entries are never overwritten unless you choose to.
+            <div className="border-t border-hairline pt-6">
+              <h3 className="text-[13px] font-medium text-text">Import backup</h3>
+              <p className="mb-4 mt-1.5 text-xs leading-relaxed text-text-2">
+                Choose a Moodtracer JSON backup. You see what will change before anything is saved, and existing
+                entries stay as they are unless you choose to replace them.
               </p>
               <input
                 ref={fileInputRef}
@@ -159,35 +159,18 @@ export default function SettingsPage() {
                 onChange={(event) => void handleFile(event)}
               />
               <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
-                <Upload size={16} aria-hidden="true" />
                 Choose backup file
               </Button>
             </div>
           </div>
         </Card>
 
-        <Card>
-          <CardTitle>About Moodtracer</CardTitle>
-          <div className="flex items-start gap-3 text-sm">
-            <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-muted">
-              <Info size={16} aria-hidden="true" />
-            </span>
-            <div className="space-y-2 text-text-2">
-              <p>
-                <span className="font-medium text-text">Moodtracer 1.1.0</span> — a personal, single-user mood journal with
-                a continuous Year in Pixels visualisation.
-              </p>
-              <p>
-                Ten mood levels from 1 (Terrible, deep red) to 10 (Outstanding, deep green). Every day gets one score, one
-                colour and an optional journal.
-              </p>
-              <p>
-                No account, no social features. Your entries live in your own database and are read through the private
-                API. Every existing entry stays editable, on any date.
-              </p>
-            </div>
-          </div>
-        </Card>
+        <section className="border-t border-hairline pt-6 text-[12.5px] leading-relaxed text-text-2" aria-label="About Moodtracer">
+          <p>
+            <span className="font-medium text-text">Moodtracer 1.2.0</span>. A personal, single-user mood journal with a
+            continuous Year in Pixels view.
+          </p>
+        </section>
       </div>
 
       {pending ? (
@@ -203,12 +186,14 @@ export default function SettingsPage() {
               </Button>
               <Button onClick={() => void handleImport()} loading={importing} disabled={pending.preview.total_entries === 0}>
                 Import {pending.preview.new_entries + (pending.mode === "overwrite" ? pending.preview.existing_entries : 0)}{" "}
-                {pending.preview.new_entries + (pending.mode === "overwrite" ? pending.preview.existing_entries : 0) === 1 ? "entry" : "entries"}
+                {pending.preview.new_entries + (pending.mode === "overwrite" ? pending.preview.existing_entries : 0) === 1
+                  ? "entry"
+                  : "entries"}
               </Button>
             </>
           }
         >
-          <div className="space-y-4 text-sm">
+          <div className="space-y-5 text-sm">
             <p className="leading-relaxed text-text-2">
               This backup has <span className="font-semibold text-text">{pending.preview.total_entries}</span>{" "}
               {pending.preview.total_entries === 1 ? "entry" : "entries"}
@@ -218,29 +203,29 @@ export default function SettingsPage() {
               and <span className="font-semibold text-text">{pending.preview.total_tags}</span>{" "}
               {pending.preview.total_tags === 1 ? "tag" : "tags"}. Nothing has been saved yet.
             </p>
-            <ul className="space-y-1.5 rounded-2xl bg-surface-2 p-4 text-sm">
+            <ul className="space-y-2.5 rounded-[12px] bg-surface-2/50 p-5 text-[13px]">
               <li className="flex justify-between gap-3">
-                <span>New entries to add</span>
-                <span className="font-semibold tabular-nums">{pending.preview.new_entries}</span>
+                <span className="text-text-2">New entries to add</span>
+                <span className="font-semibold tabular-nums text-text">{pending.preview.new_entries}</span>
               </li>
               <li className="flex justify-between gap-3">
-                <span>Dates that already have an entry</span>
-                <span className="font-semibold tabular-nums">{pending.preview.existing_entries}</span>
+                <span className="text-text-2">Dates that already have an entry</span>
+                <span className="font-semibold tabular-nums text-text">{pending.preview.existing_entries}</span>
               </li>
               <li className="flex justify-between gap-3">
-                <span>New tags to create</span>
-                <span className="font-semibold tabular-nums">{pending.preview.new_tags}</span>
+                <span className="text-text-2">New tags to create</span>
+                <span className="font-semibold tabular-nums text-text">{pending.preview.new_tags}</span>
               </li>
               <li className="flex justify-between gap-3">
-                <span>Tags that already exist (kept as they are)</span>
-                <span className="font-semibold tabular-nums">{pending.preview.existing_tags}</span>
+                <span className="text-text-2">Tags that already exist (kept as they are)</span>
+                <span className="font-semibold tabular-nums text-text">{pending.preview.existing_tags}</span>
               </li>
             </ul>
 
             {pending.preview.existing_entries > 0 ? (
-              <fieldset className="space-y-2">
-                <legend className="font-medium">For dates that already exist:</legend>
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border p-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft">
+              <fieldset className="space-y-2.5">
+                <legend className="mb-2 text-[13px] font-medium text-text">For dates that already exist:</legend>
+                <label className="flex cursor-pointer items-start gap-3 rounded-[12px] border border-hairline p-3.5 transition-colors has-[:checked]:border-accent/60 has-[:checked]:bg-accent-soft">
                   <input
                     type="radio"
                     name="import-mode"
@@ -249,13 +234,14 @@ export default function SettingsPage() {
                     className="mt-0.5 accent-[var(--accent)]"
                   />
                   <span>
-                    <span className="block font-medium">Keep my existing entries (recommended)</span>
-                    <span className="block text-xs text-text-2">
-                      {pending.preview.existing_entries} existing {pending.preview.existing_entries === 1 ? "entry is" : "entries are"} left untouched and skipped.
+                    <span className="block text-[13px] font-medium text-text">Keep my existing entries (recommended)</span>
+                    <span className="mt-1 block text-xs leading-relaxed text-text-2">
+                      {pending.preview.existing_entries} existing{" "}
+                      {pending.preview.existing_entries === 1 ? "entry is" : "entries are"} left untouched and skipped.
                     </span>
                   </span>
                 </label>
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-border p-3 has-[:checked]:border-danger has-[:checked]:bg-danger-soft">
+                <label className="flex cursor-pointer items-start gap-3 rounded-[12px] border border-hairline p-3.5 transition-colors has-[:checked]:border-danger/60 has-[:checked]:bg-danger-soft">
                   <input
                     type="radio"
                     name="import-mode"
@@ -264,8 +250,8 @@ export default function SettingsPage() {
                     className="mt-0.5 accent-[var(--danger)]"
                   />
                   <span>
-                    <span className="block font-medium">Replace my existing entries with the backup</span>
-                    <span className="block text-xs text-text-2">
+                    <span className="block text-[13px] font-medium text-text">Replace my existing entries with the backup</span>
+                    <span className="mt-1 block text-xs leading-relaxed text-text-2">
                       The mood, title, notes and tags of {pending.preview.existing_entries} existing{" "}
                       {pending.preview.existing_entries === 1 ? "date" : "dates"} will be overwritten by the backup.
                     </span>

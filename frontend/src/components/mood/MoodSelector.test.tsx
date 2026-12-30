@@ -20,15 +20,16 @@ describe("MoodSelector", () => {
   it("selects a mood and shows number, label, colour and description", async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    const { rerender } = render(<MoodSelector value={null} onChange={onChange} />);
+    const { rerender, container } = render(<MoodSelector value={null} onChange={onChange} />);
 
     await user.click(screen.getByRole("radio", { name: "8 Very Good" }));
     expect(onChange).toHaveBeenCalledWith(8);
 
     rerender(<MoodSelector value={8} onChange={onChange} />);
     expect(screen.getByRole("radio", { name: "8 Very Good" })).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByText("8 · Very Good")).toBeInTheDocument();
-    expect(screen.getByText("Bright and uplifting")).toBeInTheDocument();
+    const live = container.querySelector('[aria-live="polite"]') as HTMLElement;
+    expect(live).toHaveTextContent("Very Good");
+    expect(live).toHaveTextContent("Bright and uplifting");
     expect(screen.getByRole("radio", { name: "8 Very Good" })).toHaveStyle({ backgroundColor: "#66BB6A" });
   });
 

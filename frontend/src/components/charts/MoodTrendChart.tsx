@@ -2,7 +2,7 @@
 
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { formatLong, formatShort } from "@/lib/dates";
-import { getMood, moodInk } from "@/lib/moods";
+import { getMood } from "@/lib/moods";
 import type { TrendPoint } from "@/lib/types";
 
 interface TrendTooltipProps {
@@ -15,16 +15,16 @@ function TrendTooltip({ active, payload }: TrendTooltipProps) {
   if (!point) return null;
   const mood = getMood(point.mood_score);
   return (
-    <div className="rounded-xl border border-border bg-surface-2 px-3 py-2 text-xs shadow-pop">
-      <p className="font-semibold">{formatLong(point.date)}</p>
-      <p className="mt-0.5 flex items-center gap-1.5 text-muted">
+    <div className="rounded-[10px] border border-border-strong bg-surface-3 px-3 py-2.5 text-xs">
+      <p className="font-medium text-text">{formatLong(point.date)}</p>
+      <p className="mt-1.5 flex items-center gap-2 text-text-2">
         <span
-          className="inline-block h-2.5 w-2.5 rounded-sm"
+          className="inline-block h-2.5 w-2.5 rounded-[2px]"
           style={{ backgroundColor: mood?.color }}
           aria-hidden="true"
         />
-        <span>
-          {point.mood_score} · {point.mood_label}
+        <span className="font-medium text-text">
+          {point.mood_label}, {point.mood_score} of 10
         </span>
       </p>
     </div>
@@ -36,44 +36,47 @@ export function MoodTrendChart({ points, height = 260 }: { points: TrendPoint[];
   return (
     <div style={{ width: "100%", height }} role="img" aria-label="Line chart of mood scores over time">
       <ResponsiveContainer width="100%" height="100%">
-        <LineChart data={data} margin={{ top: 12, right: 12, bottom: 4, left: -18 }}>
-          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" vertical={false} />
+        <LineChart data={data} margin={{ top: 14, right: 14, bottom: 0, left: -14 }}>
+          <CartesianGrid stroke="var(--border)" strokeOpacity={0.45} vertical={false} />
           <XAxis
             dataKey="date"
             tickFormatter={(value: string) => formatShort(value)}
-            tick={{ fontSize: 11, fill: "var(--muted)" }}
+            tick={{ fontSize: 10.5, fill: "var(--muted)", fontFamily: "var(--font-mono)" }}
             tickLine={false}
             axisLine={{ stroke: "var(--border)" }}
             minTickGap={28}
+            tickMargin={10}
           />
           <YAxis
             domain={[0.5, 10.5]}
             ticks={[1, 3, 5, 7, 9, 10]}
-            tick={{ fontSize: 11, fill: "var(--muted)" }}
+            tick={{ fontSize: 10.5, fill: "var(--muted)", fontFamily: "var(--font-mono)" }}
             tickLine={false}
             axisLine={false}
-            width={44}
+            width={40}
           />
-          <Tooltip content={<TrendTooltip />} cursor={{ stroke: "var(--border)", strokeWidth: 1 }} />
+          <Tooltip content={<TrendTooltip />} cursor={{ stroke: "var(--border-strong)", strokeWidth: 1 }} />
           <Line
-            type="monotone"
+            type="linear"
             dataKey="mood_score"
             stroke="var(--accent)"
-            strokeWidth={2.25}
+            strokeWidth={1.8}
+            strokeOpacity={0.95}
             connectNulls
             isAnimationActive={false}
             dot={(props: { cx?: number; cy?: number; payload?: TrendPoint; index?: number }) => {
               const { cx, cy, payload, index } = props;
               if (cx === undefined || cy === undefined || !payload) return <g key={`dot-${index}`} />;
               return (
-                <circle
+                <rect
                   key={`dot-${index ?? payload.date}`}
-                  cx={cx}
-                  cy={cy}
-                  r={4}
+                  x={cx - 2.5}
+                  y={cy - 2.5}
+                  width={5}
+                  height={5}
                   fill={payload.mood_color}
                   stroke="var(--surface)"
-                  strokeWidth={1.5}
+                  strokeWidth={1}
                 />
               );
             }}
@@ -81,7 +84,15 @@ export function MoodTrendChart({ points, height = 260 }: { points: TrendPoint[];
               const { cx, cy, payload } = props;
               if (cx === undefined || cy === undefined || !payload) return <g />;
               return (
-                <circle cx={cx} cy={cy} r={6} fill={payload.mood_color} stroke={moodInk(payload.mood_score)} strokeWidth={1.5} />
+                <rect
+                  x={cx - 3.5}
+                  y={cy - 3.5}
+                  width={7}
+                  height={7}
+                  fill={payload.mood_color}
+                  stroke="var(--text)"
+                  strokeWidth={1.5}
+                />
               );
             }}
           />

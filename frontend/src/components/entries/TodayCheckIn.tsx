@@ -1,16 +1,15 @@
 "use client";
 
-import { CheckCircle2, FilePenLine } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ApiError, api, errorMessage } from "@/lib/api";
 import { formatLong, formatMedium } from "@/lib/dates";
 import { getMood } from "@/lib/moods";
 import type { Entry, MoodScore } from "@/lib/types";
+import { fieldClass } from "@/lib/ui";
 import { useRefreshData } from "@/components/providers/DataProvider";
 import { useToast } from "@/components/providers/ToastProvider";
 import { Button } from "@/components/ui/Button";
 import { MoodSelector } from "@/components/mood/MoodSelector";
-import { inputClass } from "./EntryForm";
 
 interface TodayCheckInProps {
   date: string;
@@ -73,77 +72,54 @@ export function TodayCheckIn({ date, entry, onOpenFull }: TodayCheckInProps) {
 
   return (
     <div>
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-xs font-medium text-muted">
-            {entry ? <CheckCircle2 size={13} className="text-accent" aria-hidden="true" /> : null}
-            {entry ? "Today's check-in · recorded" : "Today's check-in · not recorded yet"}
-          </p>
-          <h2 className="mt-1.5 font-display text-xl font-semibold tracking-tight sm:text-2xl">
-            {entry && moodInfo ? `${entry.mood_score} · ${entry.mood_label}` : "How are you feeling today?"}
+          <p className="text-[11.5px] text-muted">{entry ? "Today's check-in" : "Today's check-in is open"}</p>
+          <h2 className="mt-2 font-display text-[30px] leading-[1.05] tracking-[-0.01em] text-text sm:text-[36px]">
+            How are you feeling today?
           </h2>
-          <p className="mt-1 text-sm text-text-2">
+          <p className="mt-3 max-w-lg text-[13.5px] leading-relaxed text-text-2">
             {entry && moodInfo
-              ? `${formatLong(entry.entry_date)} — ${moodInfo.description}`
-              : `${formatLong(date)}. Pick the colour that fits your day.`}
+              ? `You recorded ${moodInfo.label} on ${formatLong(date)}. Change it if the day has shifted.`
+              : "Pick the colour that fits your day. A mood alone is enough, and you can add more later."}
           </p>
         </div>
         {entry ? (
-          <Button variant="secondary" size="sm" onClick={onOpenFull}>
-            <FilePenLine size={14} aria-hidden="true" />
-            Title, tags &amp; more
-          </Button>
+          <button
+            type="button"
+            onClick={onOpenFull}
+            className="rounded-[8px] px-2 py-1 text-xs font-medium text-text-2 underline decoration-border-strong underline-offset-4 transition-colors hover:text-text"
+          >
+            Edit title and tags
+          </button>
         ) : null}
       </div>
 
-      {entry && (entry.title || entry.tags.length > 0) ? (
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          {entry.title ? (
-            <span className="rounded-lg border border-border bg-surface-2 px-2.5 py-1 text-xs font-medium text-text">
-              {entry.title}
-            </span>
-          ) : null}
-          {entry.tags.map((tag) => (
-            <span
-              key={tag.id}
-              className="inline-flex items-center gap-1 rounded-full border border-border bg-surface px-2.5 py-1 text-xs font-medium text-text-2"
-            >
-              <span
-                className="inline-block h-1.5 w-1.5 rounded-full"
-                style={{ backgroundColor: tag.color ?? "var(--muted)" }}
-                aria-hidden="true"
-              />
-              {tag.name}
-            </span>
-          ))}
-        </div>
-      ) : null}
-
-      <div className="mt-5">
+      <div className="mt-7">
         <MoodSelector value={mood} onChange={setMood} idPrefix="today-mood" />
       </div>
 
-      <div className="mt-4">
-        <label htmlFor="today-note" className="mb-1.5 block text-sm font-medium">
-          Journal note <span className="font-normal text-muted">(optional)</span>
+      <div className="mt-6">
+        <label htmlFor="today-note" className="mb-2 block text-[12px] font-medium text-text-2">
+          Add a note <span className="font-normal text-muted">(optional)</span>
         </label>
         <textarea
           id="today-note"
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
           rows={3}
-          placeholder="What shaped today?"
-          className={`${inputClass} min-h-[5.5rem] resize-y leading-relaxed`}
+          placeholder="A line about today. What shaped it, what do you want to keep?"
+          className={`${fieldClass} min-h-[96px] resize-y rounded-[12px] px-4 py-3.5 text-[14px] leading-relaxed`}
         />
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-muted">
-          {entry
-            ? dirty
-              ? "Unsaved changes — save to update this day."
-              : "Saved. You can edit this day at any time."
-            : "One tap is enough. You can add details later."}
+          {entry && !dirty ? (
+            "Saved for today."
+          ) : entry ? (
+            "Unsaved changes."
+          ) : null}
         </p>
         <div className="flex items-center gap-2">
           {dirty ? (

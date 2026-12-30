@@ -1,21 +1,19 @@
 "use client";
 
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, TrendingDown, TrendingUp } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { addMonths, formatLong, formatMonthYear } from "@/lib/dates";
-import { formatAverage, getMood, moodInk } from "@/lib/moods";
+import { addMonths, formatMonthYear } from "@/lib/dates";
+import { formatAverage, getMood } from "@/lib/moods";
 import { useApi, useToday } from "@/lib/hooks";
 import { useEntryModal } from "@/components/providers/EntryModalProvider";
 import { useSettings } from "@/components/providers/SettingsProvider";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
-import { Card, CardTitle } from "@/components/ui/Card";
 import { ErrorBlock, LoadingBlock } from "@/components/ui/States";
-import { StatCard } from "@/components/ui/StatCard";
+import { StatStrip } from "@/components/ui/StatStrip";
 import { MonthCalendar } from "@/components/calendar/MonthCalendar";
 import { summaryDatesLabel } from "@/components/calendar/helpers";
-import { MoodDistributionBars } from "@/components/charts/MoodDistributionBars";
 import { MoodLegend } from "@/components/mood/MoodLegend";
 
 export default function MonthlyPage() {
@@ -48,151 +46,117 @@ export default function MonthlyPage() {
     void openForDate(date);
   };
 
+  const highestMood = stats?.highest ? getMood(stats.highest.mood_score) : null;
+  const lowestMood = stats?.lowest ? getMood(stats.lowest.mood_score) : null;
+  const averageMood = stats && stats.average !== null ? getMood(Math.round(stats.average)) : null;
+
+  const summaryItems = stats
+    ? [
+        {
+          label: "Average mood",
+          value: formatAverage(stats.average),
+          hint:
+            stats.average === null
+              ? "No entries this month"
+              : `${stats.recorded_days} recorded ${stats.recorded_days === 1 ? "day" : "days"}`,
+          dotColor: averageMood?.color,
+        },
+        {
+          label: "Days tracked",
+          value: `${stats.recorded_days} of ${stats.total_days}`,
+          hint: `${stats.missing_days} ${stats.missing_days === 1 ? "day" : "days"} without an entry`,
+        },
+        {
+          label: "Best day",
+          value: highestMood?.label ?? "—",
+          hint: stats.highest ? `Score ${stats.highest.mood_score}, ${summaryDatesLabel(stats.highest, 2)}` : "No entries yet",
+          dotColor: highestMood?.color,
+        },
+        {
+          label: "Lowest day",
+          value: lowestMood?.label ?? "—",
+          hint: stats.lowest ? `Score ${stats.lowest.mood_score}, ${summaryDatesLabel(stats.lowest, 2)}` : "No entries yet",
+          dotColor: lowestMood?.color,
+        },
+      ]
+    : [];
+
   return (
     <div>
       <PageHeader
         title="Monthly"
-        description="A full colour-coded calendar for the month. Click any day to review it, edit an existing entry or add a new one."
         actions={
           today ? (
             <Button variant="secondary" onClick={() => void openForDate(today)}>
-              <Plus size={16} aria-hidden="true" />
               Today&apos;s check-in
             </Button>
           ) : null
         }
       />
 
-      <Card className="mb-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Button
-              variant="secondary"
-              size="icon"
-              aria-label="Previous month"
-              disabled={!view}
-              onClick={() => view && setView(addMonths(view.year, view.month, -1))}
-            >
-              <ChevronLeft size={18} aria-hidden="true" />
-            </Button>
-            <h2 className="min-w-40 px-1 text-center font-display text-lg font-semibold tracking-tight sm:min-w-48 sm:text-xl">
-              {view ? formatMonthYear(view.year, view.month) : "…"}
-            </h2>
-            <Button
-              variant="secondary"
-              size="icon"
-              aria-label="Next month"
-              disabled={!view}
-              onClick={() => view && setView(addMonths(view.year, view.month, 1))}
-            >
-              <ChevronRight size={18} aria-hidden="true" />
-            </Button>
-          </div>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
           <Button
-            variant="ghost"
-            size="sm"
-            disabled={!view || isCurrentMonth}
-            onClick={() => today && setView({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) })}
+            variant="secondary"
+            size="icon"
+            aria-label="Previous month"
+            disabled={!view}
+            onClick={() => view && setView(addMonths(view.year, view.month, -1))}
           >
-            This month
+            <ChevronLeft size={16} aria-hidden="true" />
+          </Button>
+          <h2 className="min-w-44 px-1 text-center font-display text-[26px] leading-none tracking-[-0.01em] text-text sm:min-w-52 sm:text-[32px]">
+            {view ? formatMonthYear(view.year, view.month) : "…"}
+          </h2>
+          <Button
+            variant="secondary"
+            size="icon"
+            aria-label="Next month"
+            disabled={!view}
+            onClick={() => view && setView(addMonths(view.year, view.month, 1))}
+          >
+            <ChevronRight size={16} aria-hidden="true" />
           </Button>
         </div>
-      </Card>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={!view || isCurrentMonth}
+          onClick={() => today && setView({ year: Number(today.slice(0, 4)), month: Number(today.slice(5, 7)) })}
+        >
+          This month
+        </Button>
+      </div>
 
       {state.error ? (
-        <Card>
+        <div className="rounded-[16px] border border-hairline bg-surface p-6 sm:p-8">
           <ErrorBlock message={state.error} onRetry={state.reload} />
-        </Card>
+        </div>
       ) : state.loading || !data || !stats || !view ? (
-        <Card>
+        <div className="rounded-[16px] border border-hairline bg-surface p-6 sm:p-8">
           <LoadingBlock label="Loading month…" />
-        </Card>
+        </div>
       ) : (
-        <div className="space-y-6">
-          <Card>
+        <div className="space-y-10">
+          <section
+            aria-label={`${formatMonthYear(data.year, data.month)} calendar`}
+            className="rounded-[16px] border border-hairline bg-surface p-5 sm:p-8"
+          >
             <div className="mx-auto max-w-3xl">
-              <MonthCalendar data={data} weekStart={weekStart} today={today} selectedDate={selected} onSelectDate={handleSelectDate} />
+              <MonthCalendar
+                data={data}
+                weekStart={weekStart}
+                today={today}
+                selectedDate={selected}
+                onSelectDate={handleSelectDate}
+              />
             </div>
-            <div className="mt-5 border-t border-border pt-4">
+            <div className="mx-auto mt-6 flex max-w-3xl flex-wrap items-center gap-x-5 gap-y-3 border-t border-hairline pt-5">
               <MoodLegend showMissing />
-              <p className="mt-2 text-xs text-muted">
-                A white ring marks today and the accent ring marks the selected day. Days with a colour have an entry — click one to open its details.
-              </p>
             </div>
-          </Card>
-
-          <section aria-label="Monthly statistics" className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-5">
-            <StatCard
-              label="Monthly average"
-              icon={CalendarDays}
-              value={formatAverage(stats.average)}
-              hint={stats.average === null ? "No entries this month" : "Recorded days only"}
-            />
-            <StatCard
-              label="Highest mood day"
-              icon={TrendingUp}
-              value={
-                stats.highest ? (
-                  <span className="flex items-center gap-2">
-                    <span
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-base font-bold tabular-nums"
-                      style={{ backgroundColor: getMood(stats.highest.mood_score)?.color, color: moodInk(stats.highest.mood_score) }}
-                    >
-                      {stats.highest.mood_score}
-                    </span>
-                    <span className="text-base font-semibold">{getMood(stats.highest.mood_score)?.label}</span>
-                  </span>
-                ) : (
-                  "—"
-                )
-              }
-              hint={stats.highest ? summaryDatesLabel(stats.highest, 2) : "No entries this month"}
-            />
-            <StatCard
-              label="Lowest mood day"
-              icon={TrendingDown}
-              value={
-                stats.lowest ? (
-                  <span className="flex items-center gap-2">
-                    <span
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-base font-bold tabular-nums"
-                      style={{ backgroundColor: getMood(stats.lowest.mood_score)?.color, color: moodInk(stats.lowest.mood_score) }}
-                    >
-                      {stats.lowest.mood_score}
-                    </span>
-                    <span className="text-base font-semibold">{getMood(stats.lowest.mood_score)?.label}</span>
-                  </span>
-                ) : (
-                  "—"
-                )
-              }
-              hint={stats.lowest ? summaryDatesLabel(stats.lowest, 2) : "No entries this month"}
-            />
-            <StatCard
-              label="Recorded days"
-              value={`${stats.recorded_days} / ${stats.total_days}`}
-              hint={`Average ${formatAverage(stats.average)} on those days`}
-            />
-            <StatCard
-              label="Missing days"
-              value={stats.missing_days}
-              hint={stats.missing_days === 1 ? "Day without an entry" : "Days without an entry"}
-            />
           </section>
 
-          <Card>
-            <CardTitle>Mood distribution in {formatMonthYear(data.year, data.month)}</CardTitle>
-            {stats.recorded_days === 0 ? (
-              <p className="text-sm text-muted">No moods recorded this month. Click a day above to add the first one.</p>
-            ) : (
-              <MoodDistributionBars levels={stats.distribution} dense />
-            )}
-          </Card>
-
-          <p className="text-xs text-muted">
-            Showing {formatLong(`${view.year}-${String(view.month).padStart(2, "0")}-01`).replace(/^[A-Za-z]+, /, "")} to{" "}
-            {formatLong(`${view.year}-${String(view.month).padStart(2, "0")}-${String(stats.total_days).padStart(2, "0")}`).replace(/^[A-Za-z]+, /, "")}
-          </p>
+          <StatStrip items={summaryItems} columns={4} />
         </div>
       )}
     </div>
