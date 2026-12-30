@@ -29,7 +29,7 @@ export const MOOD_BY_SCORE: Record<MoodScore, MoodLevel> = Object.fromEntries(
 ) as Record<MoodScore, MoodLevel>;
 
 /** Neutral gray for days without an entry. Never a mood color. */
-export const NEUTRAL_COLOR = "#E5E7EB";
+export const NEUTRAL_COLOR = "#303036";
 export const EMPTY_CELL_VAR = "var(--empty-cell)";
 
 function isMoodScore(value: number | null | undefined): value is MoodScore {

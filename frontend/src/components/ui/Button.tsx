@@ -7,10 +7,10 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "danger-ghost";
 type Size = "sm" | "md" | "icon";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-accent text-accent-ink hover:opacity-90 active:opacity-80 shadow-sm",
+  primary: "bg-accent text-accent-ink hover:brightness-95 active:brightness-90",
   secondary: "border border-border bg-surface text-text hover:bg-surface-2",
-  ghost: "text-text hover:bg-surface-2",
-  danger: "bg-danger text-white hover:opacity-90 active:opacity-80 shadow-sm",
+  ghost: "text-text-2 hover:bg-surface-2 hover:text-text",
+  danger: "bg-danger text-[#180808] hover:brightness-95 active:brightness-90",
   "danger-ghost": "text-danger hover:bg-danger-soft",
 };
 
@@ -32,7 +32,7 @@ export function Button({ variant = "primary", size = "md", loading = false, clas
     <button
       type={type ?? "button"}
       disabled={disabled || loading}
-      className={`inline-flex shrink-0 items-center justify-center font-medium transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center font-medium transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-45 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
       {...rest}
     >
       {loading ? <Loader2 size={size === "sm" ? 14 : 16} className="animate-spin" aria-hidden="true" /> : null}

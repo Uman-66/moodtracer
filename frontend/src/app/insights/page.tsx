@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight, Flame, Percent, TrendingDown, TrendingUp } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
-import { formatAverage, getMood } from "@/lib/moods";
+import { formatAverage, getMood, moodInk } from "@/lib/moods";
 import { relativeDayLabel } from "@/lib/dates";
 import { useApi, useToday } from "@/lib/hooks";
 import { useEntryModal } from "@/components/providers/EntryModalProvider";
@@ -35,8 +35,8 @@ function ExtremeDays({ label, summary, today, onPick }: { label: string; summary
         <>
           <div className="mt-2 flex items-center gap-2.5">
             <span
-              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-base font-bold tabular-nums text-white"
-              style={{ backgroundColor: mood.color }}
+              className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-base font-bold tabular-nums"
+              style={{ backgroundColor: mood.color, color: moodInk(summary.mood_score) }}
             >
               {summary.mood_score}
             </span>
@@ -73,6 +73,7 @@ export default function InsightsPage() {
   const { openForDate } = useEntryModal();
   const [trendDays, setTrendDays] = useState(30);
   const [year, setYear] = useState<number | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
     if (today && year === null) setYear(Number(today.slice(0, 4)));
@@ -260,9 +261,17 @@ export default function InsightsPage() {
           <LoadingBlock label="Loading heatmap…" />
         ) : (
           <>
-            <YearGrid data={yearData} onSelectDate={(date) => void openForDate(date)} />
+            <YearGrid
+              data={yearData}
+              today={today}
+              selectedDate={selected}
+              onSelectDate={(date) => {
+                setSelected(date);
+                void openForDate(date);
+              }}
+            />
             <p className="mt-4 text-xs text-muted">
-              Each square is a day, coloured by its mood score. Gray means no entry. Click a square to open that day.
+              One continuous grid for the whole year. Each square is a day, coloured by its mood score; gray means no entry. Click a square to view or add that day.
             </p>
           </>
         )}

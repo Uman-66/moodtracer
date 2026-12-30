@@ -49,12 +49,12 @@ export function TagPicker({ tags, selectedIds, onToggle, onCreateTag }: TagPicke
               className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
                 active
                   ? "border-accent bg-accent text-accent-ink"
-                  : "border-border bg-surface text-text hover:bg-surface-2"
+                  : "border-border bg-surface text-text-2 hover:border-white/20 hover:text-text"
               }`}
             >
               <span
                 className="inline-block h-2 w-2 rounded-full"
-                style={{ backgroundColor: tag.color ?? (active ? "currentColor" : "var(--muted)") }}
+                style={{ backgroundColor: tag.color ?? (active ? "var(--accent-ink)" : "var(--text-2)") }}
                 aria-hidden="true"
               />
               {tag.name}
@@ -80,7 +80,7 @@ export function TagPicker({ tags, selectedIds, onToggle, onCreateTag }: TagPicke
           }}
           maxLength={50}
           placeholder="New tag name"
-          className="h-9 w-44 rounded-xl border border-border bg-bg px-3 text-sm outline-none transition-colors placeholder:text-muted/70 focus:border-accent"
+          className="h-9 w-44 rounded-xl border border-border bg-bg px-3 text-sm text-text outline-none transition-colors placeholder:text-muted focus:border-accent"
         />
         <Button variant="secondary" size="sm" onClick={(event) => void handleCreate(event)} loading={creating} disabled={!name.trim()}>
           <Plus size={14} aria-hidden="true" />

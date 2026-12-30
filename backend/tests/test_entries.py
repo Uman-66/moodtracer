@@ -162,3 +162,36 @@ def test_health_and_root(client):
     assert health.json() == {"status": "ok", "database": "ok"}
     assert "postgres" not in health.text.lower()
     assert client.get("/").json()["name"] == "Moodtracer API"
+
+
+def test_update_preserves_identity_and_bumps_updated_at(client, add_entry):
+    from datetime import datetime
+
+    entry = add_entry("2026-12-11", 5, title="Before", notes="Note")
+    tag = client.post("/api/tags", json={"name": "Work"}).json()
+
+    first = client.put(
+        f"/api/entries/{entry['id']}",
+        json={"mood_score": 10, "title": "After", "notes": None, "tag_ids": [tag["id"]]},
+    )
+    assert first.status_code == 200
+    updated = first.json()
+    assert updated["id"] == entry["id"]
+    assert updated["created_at"] == entry["created_at"]
+    assert datetime.fromisoformat(updated["updated_at"]) > datetime.fromisoformat(entry["updated_at"])
+    assert updated["mood_score"] == 10
+    assert updated["title"] == "After"
+    assert updated["notes"] is None
+    assert [t["id"] for t in updated["tags"]] == [tag["id"]]
+
+    # A tag-only change must also bump updated_at and must not create a second record.
+    second = client.put(f"/api/entries/{entry['id']}", json={"tag_ids": []})
+    assert second.status_code == 200
+    after_tags = second.json()
+    assert after_tags["id"] == entry["id"]
+    assert after_tags["created_at"] == entry["created_at"]
+    assert datetime.fromisoformat(after_tags["updated_at"]) > datetime.fromisoformat(updated["updated_at"])
+    assert after_tags["tags"] == []
+    assert after_tags["mood_score"] == 10
+    assert after_tags["entry_date"] == "2026-12-11"
+    assert client.get("/api/entries").json()["total"] == 1

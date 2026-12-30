@@ -17,7 +17,7 @@ export function ErrorBlock({ message, onRetry }: { message: string; onRetry?: ()
       <AlertTriangle size={22} className="text-danger" aria-hidden="true" />
       <div>
         <p className="text-sm font-medium">Could not load this data</p>
-        <p className="mt-1 text-sm text-muted">{message}</p>
+        <p className="mt-1 text-sm text-text-2">{message}</p>
       </div>
       {onRetry ? (
         <Button variant="secondary" size="sm" onClick={onRetry}>
@@ -42,12 +42,12 @@ export function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border px-4 py-10 text-center">
-      <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-surface-2 text-muted">
+      <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-border bg-surface-2 text-text-2">
         <Icon size={20} aria-hidden="true" />
       </span>
       <div className="max-w-sm">
-        <p className="font-medium">{title}</p>
-        {description ? <p className="mt-1 text-sm leading-relaxed text-muted">{description}</p> : null}
+        <p className="font-medium text-text">{title}</p>
+        {description ? <p className="mt-1 text-sm leading-relaxed text-text-2">{description}</p> : null}
       </div>
       {action}
     </div>

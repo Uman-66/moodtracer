@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..errors import BadRequestError, ConflictError, NotFoundError
-from ..models import DailyEntry, Tag
+from ..models import DailyEntry, Tag, utcnow
 from ..schemas import EntryCreate, EntryListOut, EntryOut, EntryUpdate, serialize_entry
 
 router = APIRouter(prefix="/api/entries", tags=["entries"])
@@ -141,6 +141,9 @@ def update_entry(entry_id: uuid.UUID, payload: EntryUpdate, db: Session = Depend
             setattr(entry, field, data[field])
     if "tag_ids" in data and data["tag_ids"] is not None:
         entry.tags = _resolve_tags(db, data["tag_ids"])
+
+    # Bump explicitly so a tag-only edit also changes updated_at (SQLite has no trigger).
+    entry.updated_at = utcnow()
 
     _commit_or_conflict(db, f"An entry already exists for {entry.entry_date.isoformat()}")
     db.refresh(entry)

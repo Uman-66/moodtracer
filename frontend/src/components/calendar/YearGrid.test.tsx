@@ -1,14 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { CalendarDay, YearCalendar } from "@/lib/types";
+import { YearGrid } from "./YearGrid";
+
+const MONTH_NAMES = [
+  "January", "February", "March", "April", "May", "June",
+  "July", "August", "September", "October", "November", "December",
+];
 
 function buildYear(year: number, overrides: Record<string, Partial<CalendarDay>> = {}): YearCalendar {
   const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
   const monthLengths = [31, isLeap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-  const monthNames = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
-  ];
   const months = monthLengths.map((length, index) => {
     const month = index + 1;
     const days: CalendarDay[] = Array.from({ length }, (_, i) => {
@@ -32,7 +34,7 @@ function buildYear(year: number, overrides: Record<string, Partial<CalendarDay>>
     });
     return {
       month,
-      month_name: monthNames[index],
+      month_name: MONTH_NAMES[index],
       days_in_month: length,
       leading_blanks: (new Date(year, index, 1).getDay() + 6) % 7,
       days,
@@ -56,22 +58,43 @@ function buildYear(year: number, overrides: Record<string, Partial<CalendarDay>>
   };
 }
 
-import { YearGrid } from "./YearGrid";
+describe("YearGrid (continuous Year in Pixels)", () => {
+  it("renders every day of the year in one continuous grid, in date order", () => {
+    const { container, rerender } = render(<YearGrid data={buildYear(2026)} onSelectDate={() => undefined} />);
+    const buttons2026 = Array.from(container.querySelectorAll<HTMLElement>("button[data-date]"));
+    expect(buttons2026).toHaveLength(365);
+    expect(buttons2026[0]).toHaveAttribute("data-date", "2026-01-01");
+    expect(buttons2026[364]).toHaveAttribute("data-date", "2026-12-31");
 
-describe("YearGrid (Year in Pixels)", () => {
-  it("renders every day of a common year and a leap year", () => {
-    const onSelect = vi.fn();
-    const { rerender, container } = render(<YearGrid data={buildYear(2026)} onSelectDate={onSelect} />);
-    expect(container.querySelectorAll("button[data-date]")).toHaveLength(365);
-    expect(screen.getByRole("heading", { name: "February" })).toBeInTheDocument();
+    // One grid (not 12 separate month charts), week columns with 7 weekday rows.
+    const grids = container.querySelectorAll("[role=group]");
+    expect(grids).toHaveLength(1);
+    const grid = grids[0] as HTMLElement;
+    expect(grid.style.gridAutoFlow).toBe("column");
+    expect(grid.style.gridTemplateRows).toContain("repeat(7");
+    // 2026 starts on Thursday: 3 blanks + 365 days = 368 slots = 53 weeks x 7 rows.
+    expect(grid.children).toHaveLength(53 * 7);
+    expect(buttons2026[0]).toHaveAttribute("aria-label", expect.stringContaining("1 January 2026"));
 
-    rerender(<YearGrid data={buildYear(2024)} onSelectDate={onSelect} />);
+    rerender(<YearGrid data={buildYear(2024)} onSelectDate={() => undefined} />);
     const buttons2024 = container.querySelectorAll("button[data-date]");
     expect(buttons2024).toHaveLength(366);
     expect(container.querySelector('button[data-date="2024-02-29"]')).not.toBeNull();
+    expect(container.querySelector('button[data-date="2024-12-31"]')).not.toBeNull();
+    expect((grids[0] as HTMLElement).children).toHaveLength(53 * 7);
   });
 
-  it("uses mood colour for recorded days and neutral gray for missing days", () => {
+  it("labels the months once along the top and the weekdays on the left", () => {
+    render(<YearGrid data={buildYear(2026)} onSelectDate={() => undefined} />);
+    for (const name of MONTH_NAMES) {
+      expect(screen.getByText(name)).toBeInTheDocument();
+    }
+    expect(screen.getByText("Mon")).toBeInTheDocument();
+    expect(screen.getByText("Wed")).toBeInTheDocument();
+    expect(screen.getByText("Fri")).toBeInTheDocument();
+  });
+
+  it("uses the mood colour for recorded days and neutral gray for missing days", () => {
     const data = buildYear(2026, {
       "2026-12-30": {
         has_entry: true,
@@ -93,7 +116,7 @@ describe("YearGrid (Year in Pixels)", () => {
     expect(empty.style.backgroundColor).toBe("var(--empty-cell)");
   });
 
-  it("shows a tooltip on hover and opens the day on click", () => {
+  it("shows date, mood score, label and note availability on hover, and opens the day on click", () => {
     const onSelect = vi.fn();
     const data = buildYear(2026, {
       "2026-06-15": {
@@ -112,6 +135,7 @@ describe("YearGrid (Year in Pixels)", () => {
     const tooltip = screen.getByRole("tooltip");
     expect(tooltip).toHaveTextContent("Monday, 15 June 2026");
     expect(tooltip).toHaveTextContent("7 · Good");
+    expect(tooltip).toHaveTextContent("No notes");
     expect(tooltip).not.toHaveTextContent("Has notes");
 
     fireEvent.mouseLeave(day);
@@ -127,5 +151,16 @@ describe("YearGrid (Year in Pixels)", () => {
     const day = container.querySelector('button[data-date="2026-01-01"]') as HTMLElement;
     fireEvent.focus(day);
     expect(screen.getByRole("tooltip")).toHaveTextContent("No entry");
+  });
+
+  it("marks today and the selected day", () => {
+    const { container } = render(
+      <YearGrid data={buildYear(2026)} today="2026-12-30" selectedDate="2026-12-05" onSelectDate={() => undefined} />,
+    );
+    const today = container.querySelector('button[data-date="2026-12-30"]') as HTMLElement;
+    const selected = container.querySelector('button[data-date="2026-12-05"]') as HTMLElement;
+    expect(today.className).toContain("ring-text");
+    expect(selected.className).toContain("ring-accent");
+    expect(selected).toHaveAttribute("aria-pressed", "true");
   });
 });

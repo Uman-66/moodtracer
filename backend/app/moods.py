@@ -25,7 +25,7 @@ MOODS: list[MoodLevel] = [
 
 MOOD_BY_SCORE: dict[int, MoodLevel] = {m["score"]: m for m in MOODS}
 MOOD_SCORES = range(1, 11)
-NEUTRAL_COLOR = "#E5E7EB"
+NEUTRAL_COLOR = "#303036"
 
 
 def mood_label(score: int) -> str:

@@ -4,7 +4,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Plus, TrendingDown, TrendingUp
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { addMonths, formatLong, formatMonthYear } from "@/lib/dates";
-import { formatAverage, getMood } from "@/lib/moods";
+import { formatAverage, getMood, moodInk } from "@/lib/moods";
 import { useApi, useToday } from "@/lib/hooks";
 import { useEntryModal } from "@/components/providers/EntryModalProvider";
 import { useSettings } from "@/components/providers/SettingsProvider";
@@ -23,6 +23,7 @@ export default function MonthlyPage() {
   const { weekStart } = useSettings();
   const { openForDate } = useEntryModal();
   const [view, setView] = useState<{ year: number; month: number } | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
     if (today && view === null) {
@@ -41,8 +42,9 @@ export default function MonthlyPage() {
   const currentMonth = today ? Number(today.slice(5, 7)) : null;
   const isCurrentMonth = view !== null && view.year === currentYear && view.month === currentMonth;
 
-  // Existing days open their entry for editing; empty days open a new check-in.
+  // Existing days open their entry details (with an Edit button); empty days open a new check-in.
   const handleSelectDate = (date: string) => {
+    setSelected(date);
     void openForDate(date);
   };
 
@@ -50,7 +52,7 @@ export default function MonthlyPage() {
     <div>
       <PageHeader
         title="Monthly"
-        description="A full colour-coded calendar for the month. Click any day to review or add its entry."
+        description="A full colour-coded calendar for the month. Click any day to review it, edit an existing entry or add a new one."
         actions={
           today ? (
             <Button variant="secondary" onClick={() => void openForDate(today)}>
@@ -108,9 +110,14 @@ export default function MonthlyPage() {
       ) : (
         <div className="space-y-6">
           <Card>
-            <MonthCalendar data={data} weekStart={weekStart} today={today} onSelectDate={handleSelectDate} />
+            <div className="mx-auto max-w-3xl">
+              <MonthCalendar data={data} weekStart={weekStart} today={today} selectedDate={selected} onSelectDate={handleSelectDate} />
+            </div>
             <div className="mt-5 border-t border-border pt-4">
               <MoodLegend showMissing />
+              <p className="mt-2 text-xs text-muted">
+                A white ring marks today and the accent ring marks the selected day. Days with a colour have an entry — click one to open its details.
+              </p>
             </div>
           </Card>
 
@@ -128,8 +135,8 @@ export default function MonthlyPage() {
                 stats.highest ? (
                   <span className="flex items-center gap-2">
                     <span
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-base font-bold tabular-nums text-white"
-                      style={{ backgroundColor: getMood(stats.highest.mood_score)?.color }}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-base font-bold tabular-nums"
+                      style={{ backgroundColor: getMood(stats.highest.mood_score)?.color, color: moodInk(stats.highest.mood_score) }}
                     >
                       {stats.highest.mood_score}
                     </span>
@@ -148,8 +155,8 @@ export default function MonthlyPage() {
                 stats.lowest ? (
                   <span className="flex items-center gap-2">
                     <span
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-base font-bold tabular-nums text-white"
-                      style={{ backgroundColor: getMood(stats.lowest.mood_score)?.color }}
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-base font-bold tabular-nums"
+                      style={{ backgroundColor: getMood(stats.lowest.mood_score)?.color, color: moodInk(stats.lowest.mood_score) }}
                     >
                       {stats.lowest.mood_score}
                     </span>

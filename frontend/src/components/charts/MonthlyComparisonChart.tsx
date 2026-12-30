@@ -18,7 +18,7 @@ function MonthTooltip({ active, payload }: MonthTooltipProps) {
   const row = active ? payload?.[0]?.payload : undefined;
   if (!row) return null;
   return (
-    <div className="rounded-xl border border-border bg-surface px-3 py-2 text-xs shadow-pop">
+    <div className="rounded-xl border border-border bg-surface-2 px-3 py-2 text-xs shadow-pop">
       <p className="font-semibold">
         {row.month_name} — {row.average === null ? "No records" : `Average ${row.average.toFixed(2)}`}
       </p>

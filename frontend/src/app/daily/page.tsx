@@ -91,7 +91,7 @@ export default function DailyPage() {
               onChange={(event) => {
                 if (event.target.value) setDate(event.target.value);
               }}
-              className="h-9 rounded-xl border border-border bg-bg px-3 text-sm outline-none transition-colors focus:border-accent"
+              className="h-9 rounded-xl border border-border bg-bg px-3 text-sm text-text outline-none transition-colors focus:border-accent"
             />
             <Button variant="ghost" size="sm" disabled={!today || date === today} onClick={() => today && setDate(today)}>
               Today
@@ -140,9 +140,9 @@ export default function DailyPage() {
           {entry.title ? <h2 className="mt-6 font-display text-2xl font-semibold tracking-tight">{entry.title}</h2> : null}
 
           <div className="mt-4">
-            <h3 className="mb-2 text-sm font-medium text-muted">Journal</h3>
+            <h3 className="mb-2 text-sm font-medium text-text-2">Journal</h3>
             {entry.notes ? (
-              <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{entry.notes}</p>
+              <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-text">{entry.notes}</p>
             ) : (
               <p className="text-sm text-muted">No journal notes for this day.</p>
             )}
@@ -150,12 +150,12 @@ export default function DailyPage() {
 
           {entry.tags.length > 0 ? (
             <div className="mt-6">
-              <h3 className="mb-2 text-sm font-medium text-muted">Tags</h3>
+              <h3 className="mb-2 text-sm font-medium text-text-2">Tags</h3>
               <div className="flex flex-wrap gap-2">
                 {entry.tags.map((tag) => (
                   <span
                     key={tag.id}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-medium"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-medium text-text-2"
                   >
                     <span
                       className="inline-block h-2 w-2 rounded-full"

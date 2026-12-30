@@ -23,6 +23,7 @@ export default function WeeklyPage() {
   const { weekStart } = useSettings();
   const { openForDate } = useEntryModal();
   const [anchor, setAnchor] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
 
   useEffect(() => {
     if (today && anchor === null) setAnchor(today);
@@ -39,13 +40,18 @@ export default function WeeklyPage() {
     setAnchor(newAnchor);
   };
 
+  const selectDate = (date: string) => {
+    setSelected(date);
+    void openForDate(date);
+  };
+
   const stats = data?.stats;
 
   return (
     <div>
       <PageHeader
         title="Weekly"
-        description="A seven-day view of how the week felt, with averages and the full mood spread."
+        description="A seven-day view of how the week felt. Click a day to review it or add a missing check-in."
         actions={
           today ? (
             <Button variant="secondary" onClick={() => void openForDate(today)}>
@@ -142,7 +148,7 @@ export default function WeeklyPage() {
                 />
               </div>
             ) : null}
-            <WeekStrip data={data} today={today} onSelectDate={(date) => void openForDate(date)} />
+            <WeekStrip data={data} today={today} selectedDate={selected} onSelectDate={selectDate} />
             <div className="mt-5 border-t border-border pt-4">
               <MoodLegend showMissing />
             </div>

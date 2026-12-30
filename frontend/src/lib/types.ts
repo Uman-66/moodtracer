@@ -2,7 +2,6 @@ export type MoodScore = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
 export type WeekStart = "monday" | "sunday";
 export type DefaultView = "daily" | "weekly" | "monthly" | "yearly";
-export type ThemeSetting = "light" | "dark" | "system";
 
 export interface Tag {
   id: string;

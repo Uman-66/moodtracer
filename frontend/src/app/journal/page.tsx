@@ -14,8 +14,8 @@ import { EntryRow } from "@/components/entries/EntryRow";
 
 const PAGE_SIZE = 10;
 
-const selectClass =
-  "h-10 w-full rounded-xl border border-border bg-bg px-3 text-sm outline-none transition-colors focus:border-accent";
+const fieldClass =
+  "h-10 w-full rounded-xl border border-border bg-bg px-3 text-sm text-text outline-none transition-colors placeholder:text-muted focus:border-accent";
 
 export default function JournalPage() {
   const today = useToday();
@@ -69,8 +69,15 @@ export default function JournalPage() {
     <div>
       <PageHeader
         title="Journal"
-        description="Revisit the days you wrote about. Search by words, narrow by date, mood or tag."
-        actions={today ? <Button onClick={() => void openForDate(today)}><Plus size={16} aria-hidden="true" />Today&apos;s check-in</Button> : null}
+        description="Revisit the days you wrote about. Search by words, narrow by date, mood or tag, then open any entry to edit it."
+        actions={
+          today ? (
+            <Button onClick={() => void openForDate(today)}>
+              <Plus size={16} aria-hidden="true" />
+              Today&apos;s check-in
+            </Button>
+          ) : null
+        }
       />
 
       <Card className="mb-6">
@@ -86,32 +93,26 @@ export default function JournalPage() {
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search title or notes"
-              className="h-10 w-full rounded-xl border border-border bg-bg pl-9 pr-3 text-sm outline-none transition-colors placeholder:text-muted/70 focus:border-accent"
+              className={`${fieldClass} pl-9 pr-3`}
             />
           </div>
           <div>
-            <label htmlFor="journal-from" className="mb-1 block text-xs font-medium text-muted">
+            <label htmlFor="journal-from" className="mb-1 block text-xs font-medium text-text-2">
               From date
             </label>
-            <input
-              id="journal-from"
-              type="date"
-              value={fromDate}
-              onChange={(event) => setFromDate(event.target.value)}
-              className={selectClass}
-            />
+            <input id="journal-from" type="date" value={fromDate} onChange={(event) => setFromDate(event.target.value)} className={fieldClass} />
           </div>
           <div>
-            <label htmlFor="journal-to" className="mb-1 block text-xs font-medium text-muted">
+            <label htmlFor="journal-to" className="mb-1 block text-xs font-medium text-text-2">
               To date
             </label>
-            <input id="journal-to" type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} className={selectClass} />
+            <input id="journal-to" type="date" value={toDate} onChange={(event) => setToDate(event.target.value)} className={fieldClass} />
           </div>
           <div>
-            <label htmlFor="journal-mood" className="mb-1 block text-xs font-medium text-muted">
+            <label htmlFor="journal-mood" className="mb-1 block text-xs font-medium text-text-2">
               Mood
             </label>
-            <select id="journal-mood" value={mood} onChange={(event) => setMood(event.target.value)} className={selectClass}>
+            <select id="journal-mood" value={mood} onChange={(event) => setMood(event.target.value)} className={fieldClass}>
               <option value="">All moods</option>
               {MOODS.map((item) => (
                 <option key={item.score} value={item.score}>
@@ -121,10 +122,10 @@ export default function JournalPage() {
             </select>
           </div>
           <div>
-            <label htmlFor="journal-tag" className="mb-1 block text-xs font-medium text-muted">
+            <label htmlFor="journal-tag" className="mb-1 block text-xs font-medium text-text-2">
               Tag
             </label>
-            <select id="journal-tag" value={tag} onChange={(event) => setTag(event.target.value)} className={selectClass}>
+            <select id="journal-tag" value={tag} onChange={(event) => setTag(event.target.value)} className={fieldClass}>
               <option value="">All tags</option>
               {tags.map((item) => (
                 <option key={item.id} value={item.name}>
@@ -135,8 +136,8 @@ export default function JournalPage() {
           </div>
         </div>
         {hasFilters ? (
-          <div className="mt-3 flex items-center justify-between gap-3">
-            <p className="text-xs text-muted">
+          <div className="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
+            <p className="text-xs text-text-2">
               {listState.loading ? "Filtering…" : `${total} ${total === 1 ? "entry matches" : "entries match"} your filters`}
             </p>
             <Button variant="ghost" size="sm" onClick={clearFilters}>

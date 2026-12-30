@@ -6,11 +6,11 @@ export function MoodLegend({ showMissing = false, className = "" }: { showMissin
       {MOODS.map((mood) => (
         <li key={mood.score} className="flex items-center gap-1.5">
           <span
-            className="inline-block h-3.5 w-3.5 shrink-0 rounded-[4px] border border-black/10"
+            className="inline-block h-3.5 w-3.5 shrink-0 rounded-[4px]"
             style={{ backgroundColor: mood.color }}
             aria-hidden="true"
           />
-          <span className="text-muted">
+          <span className="text-text-2">
             <span className="font-semibold text-text tabular-nums">{mood.score}</span> {mood.label}
           </span>
         </li>
@@ -18,11 +18,11 @@ export function MoodLegend({ showMissing = false, className = "" }: { showMissin
       {showMissing ? (
         <li className="flex items-center gap-1.5">
           <span
-            className="inline-block h-3.5 w-3.5 shrink-0 rounded-[4px] border border-black/10"
+            className="inline-block h-3.5 w-3.5 shrink-0 rounded-[4px]"
             style={{ backgroundColor: "var(--empty-cell)" }}
             aria-hidden="true"
           />
-          <span className="text-muted">No entry</span>
+          <span className="text-text-2">No entry</span>
         </li>
       ) : null}
     </ul>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { errorMessage } from "./api";
 import { todayISO } from "./dates";
 import { useDataVersion } from "@/components/providers/DataProvider";
@@ -12,39 +12,48 @@ export interface ApiState<T> {
   reload: () => void;
 }
 
+interface InternalState<T> {
+  data: T | null;
+  error: string | null;
+  loading: boolean;
+}
+
 /**
  * Small data hook. Refetches when the global data version changes, so every
- * page stays in sync after a create/update/delete/import.
+ * page stays in sync after a create/update/delete/import. A background refresh
+ * keeps the current data on screen; only a new query shows the loading state.
  */
 export function useApi<T>(fetcher: () => Promise<T>, deps: unknown[]): ApiState<T> {
   const version = useDataVersion();
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [state, setState] = useState<InternalState<T>>({ data: null, error: null, loading: true });
   const [tick, setTick] = useState(0);
+  const depsKey = JSON.stringify(deps);
+  const lastKey = useRef<string | null>(null);
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
-    setError(null);
+    const newQuery = lastKey.current !== depsKey;
+    lastKey.current = depsKey;
+    setState((prev) =>
+      newQuery
+        ? { data: null, error: null, loading: true }
+        : { data: prev.data, error: null, loading: prev.data === null },
+    );
     fetcher()
       .then((result) => {
-        if (alive) setData(result);
+        if (alive) setState({ data: result, error: null, loading: false });
       })
       .catch((err: unknown) => {
-        if (alive) setError(errorMessage(err));
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
+        if (alive) setState((prev) => ({ data: prev.data, error: errorMessage(err), loading: false }));
       });
     return () => {
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, version, tick]);
+  }, [depsKey, version, tick]);
 
   const reload = useCallback(() => setTick((value) => value + 1), []);
-  return { data, error, loading, reload };
+  return { data: state.data, error: state.error, loading: state.loading, reload };
 }
 
 /** Today's local date, resolved on the client so server and browser never disagree. */

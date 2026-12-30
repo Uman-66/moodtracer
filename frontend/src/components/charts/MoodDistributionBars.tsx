@@ -7,11 +7,11 @@ export function MoodDistributionBars({ levels, dense = false }: { levels: Distri
       {levels.map((level) => (
         <li key={level.score} className="flex items-center gap-2.5 text-xs">
           <span
-            className="inline-block h-3.5 w-3.5 shrink-0 rounded-[4px] border border-black/10"
+            className="inline-block h-3.5 w-3.5 shrink-0 rounded-[4px]"
             style={{ backgroundColor: level.color }}
             aria-hidden="true"
           />
-          <span className="w-28 shrink-0 text-muted sm:w-32">
+          <span className="w-28 shrink-0 text-text-2 sm:w-32">
             <span className="font-semibold text-text tabular-nums">{level.score}</span> {level.label}
           </span>
           <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-surface-2">

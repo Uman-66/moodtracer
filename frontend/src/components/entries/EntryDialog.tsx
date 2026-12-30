@@ -1,7 +1,7 @@
 "use client";
 
 import { FilePenLine, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ApiError, api, errorMessage } from "@/lib/api";
 import { formatLong, formatMedium, timestampLabel } from "@/lib/dates";
 import { getMood, moodInk } from "@/lib/moods";
@@ -34,7 +34,14 @@ export function EntryDialog({ state, onClose, onSwitchToEdit }: EntryDialogProps
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const tagsState = useApi(() => api.listTags(), []);
+
+  useEffect(() => {
+    setDirty(false);
+    setConfirmDiscard(false);
+  }, [state]);
 
   const title =
     state.mode === "loading"
@@ -50,6 +57,16 @@ export function EntryDialog({ state, onClose, onSwitchToEdit }: EntryDialogProps
         : state.mode === "view"
           ? (state.entry.title ?? undefined)
           : undefined;
+  const dateLabel =
+    state.mode === "loading" || state.mode === "create" ? state.date : state.entry.entry_date;
+
+  const requestClose = useCallback(() => {
+    if ((state.mode === "edit" || state.mode === "create") && dirty && !saving) {
+      setConfirmDiscard(true);
+      return;
+    }
+    onClose();
+  }, [dirty, onClose, saving, state.mode]);
 
   const handleCreateTag = async (name: string): Promise<Tag> => {
     const tag = await api.createTag(name);
@@ -64,9 +81,16 @@ export function EntryDialog({ state, onClose, onSwitchToEdit }: EntryDialogProps
         await api.createEntry(payload);
         toast(`Entry saved for ${formatMedium(payload.entry_date)}`);
       } else if (state.mode === "edit") {
-        await api.updateEntry(state.entry.id, payload);
+        // Update the existing record by id. The date is fixed while editing.
+        await api.updateEntry(state.entry.id, {
+          mood_score: payload.mood_score,
+          title: payload.title,
+          notes: payload.notes,
+          tag_ids: payload.tag_ids,
+        });
         toast(`Entry updated for ${formatMedium(payload.entry_date)}`);
       }
+      setDirty(false);
       refresh();
       onClose();
     } catch (error) {
@@ -102,7 +126,14 @@ export function EntryDialog({ state, onClose, onSwitchToEdit }: EntryDialogProps
 
   return (
     <>
-      <Modal title={title} subtitle={subtitle} onClose={onClose} wide={state.mode !== "view"}>
+      <Modal
+        title={title}
+        subtitle={subtitle}
+        onClose={() => {
+          if (!confirmDiscard) requestClose();
+        }}
+        wide={state.mode !== "view"}
+      >
         {state.mode === "loading" ? (
           <LoadingBlock label="Looking up this day…" />
         ) : state.mode === "view" ? (
@@ -123,10 +154,12 @@ export function EntryDialog({ state, onClose, onSwitchToEdit }: EntryDialogProps
             }
             tags={tagsState.data ?? []}
             saving={saving}
+            lockDate={state.mode === "edit"}
+            onDirtyChange={setDirty}
             submitLabel={state.mode === "edit" ? "Save changes" : "Save entry"}
             onCreateTag={handleCreateTag}
             onSubmit={handleSubmit}
-            onCancel={onClose}
+            onCancel={requestClose}
             extraActions={
               state.mode === "edit" ? (
                 <Button variant="danger-ghost" onClick={() => setConfirmDelete(true)} disabled={saving} size="sm">
@@ -147,6 +180,21 @@ export function EntryDialog({ state, onClose, onSwitchToEdit }: EntryDialogProps
           loading={deleting}
           onConfirm={() => void handleDelete()}
           onCancel={() => setConfirmDelete(false)}
+        />
+      ) : null}
+
+      {confirmDiscard && (state.mode === "edit" || state.mode === "create") ? (
+        <ConfirmDialog
+          title="Discard unsaved changes?"
+          message={`Your changes for ${formatLong(dateLabel)} have not been saved.`}
+          confirmLabel="Discard changes"
+          cancelLabel="Keep editing"
+          onConfirm={() => {
+            setConfirmDiscard(false);
+            setDirty(false);
+            onClose();
+          }}
+          onCancel={() => setConfirmDiscard(false)}
         />
       ) : null}
     </>
@@ -171,7 +219,7 @@ function EntryView({ entry, onEdit, onDelete }: { entry: Entry; onEdit: () => vo
       <div>
         <h3 className="mb-1.5 text-sm font-medium">Journal</h3>
         {entry.notes ? (
-          <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{entry.notes}</p>
+          <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed text-text">{entry.notes}</p>
         ) : (
           <p className="text-sm text-muted">No notes for this day.</p>
         )}
@@ -184,7 +232,7 @@ function EntryView({ entry, onEdit, onDelete }: { entry: Entry; onEdit: () => vo
             {entry.tags.map((tag) => (
               <span
                 key={tag.id}
-                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-medium"
+                className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface-2 px-3 py-1 text-xs font-medium text-text-2"
               >
                 <span
                   className="inline-block h-2 w-2 rounded-full"

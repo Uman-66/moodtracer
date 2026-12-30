@@ -36,6 +36,10 @@ export function EntryModalProvider({ children }: { children: ReactNode }) {
     setState({ mode: "view", entry });
   }, []);
 
+  /**
+   * Calendar click: an existing day opens its details (with an Edit button);
+   * an empty day opens a new check-in form.
+   */
   const openForDate = useCallback(
     async (date: string) => {
       const id = ++requestId.current;
@@ -43,7 +47,7 @@ export function EntryModalProvider({ children }: { children: ReactNode }) {
       try {
         const entry = await api.getEntryByDate(date);
         if (requestId.current !== id) return;
-        setState(entry ? { mode: "edit", entry } : { mode: "create", date });
+        setState(entry ? { mode: "view", entry } : { mode: "create", date });
       } catch (error) {
         if (requestId.current !== id) return;
         setState(null);

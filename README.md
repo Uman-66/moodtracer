@@ -19,7 +19,7 @@ A single-user mood journal. Every day gets one mood score from 1 to 10, one fixe
 │   │   ├── moods.py          canonical 10-level mood → colour mapping
 │   │   ├── routers/          entries, calendar, analytics, tags, data (export/import)
 │   │   └── services/         analytics, calendars, backup (all calculations live here)
-│   ├── tests/                pytest suite (49 tests)
+│   ├── tests/                pytest suite (51 tests)
 │   ├── requirements.txt
 │   └── .env.example
 ├── frontend/                 Next.js app
@@ -50,7 +50,17 @@ Ten levels, red (bad) → green (excellent). The mapping lives in exactly two pl
 | 9 | Excellent | `#2EAD59` |
 | 10 | Outstanding | `#087F46` |
 
-Days without an entry use the neutral gray `--empty-cell` (`#E3E1DA` light, `#2A2E28` dark), never a mood colour. Numeric scores and labels always accompany colours. A full legend appears on every calendar page.
+Days without an entry use the neutral gray `--empty-cell` (`#303036`), never a mood colour. Numeric scores and labels always accompany colours. A full legend appears on every calendar page.
+
+## Interface
+
+**Dark theme only.** One set of CSS tokens in `frontend/src/app/globals.css`: background `#09090B`, sidebar `#0C0C0F`, cards `#141417`, elevated surfaces `#1C1C21`, borders `#27272A`, primary text `#FAFAFA`, secondary `#A1A1AA`, muted `#71717A`, unrecorded days `#303036`. There is no light theme, theme selector or system-theme switching.
+
+**Dashboard.** Header with the date and a time-aware greeting; an inline check-in card for today (10 mood tiles, optional journal note, save/edit); four stat cards (average mood, recorded days, current streak, best day); the continuous Year in Pixels chart; and recent activity.
+
+**Editing any entry.** Clicking a recorded day in the monthly, weekly, yearly chart or the dashboard opens the entry's details first; the details view has an **Edit** button. The edit form keeps the date fixed and lets you change mood, title, notes and tags. Saving sends `PUT /api/entries/{id}` with only the changed fields, so the original `id` and `created_at` are kept and `updated_at` always moves forward, including for tag-only edits. Cancelling, closing or pressing Escape on a changed form asks before discarding. Every view refreshes after a save or delete without flashing back to a loading state. One entry per date is enforced by a unique constraint in the database.
+
+**Year in Pixels.** One continuous grid for the whole year (`frontend/src/components/calendar/YearGrid.tsx`): weeks run left to right as columns (Monday to Sunday as rows), months are marked by subtle labels above their first week, and weekday labels (Mon, Wed, Fri) sit on the left. Recorded days use the 10 mood colours, missing days use `#303036`. Hover or focus shows date, mood score, label and whether notes exist; clicking opens the entry (or a new check-in form for empty days). Leap years render 366 days. Squares stay 15px and the chart scrolls horizontally on narrow screens instead of shrinking.
 
 ## Database
 

@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { CalendarDays } from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { formatLong } from "@/lib/dates";
 import type { EntryPayload, MoodScore, Tag, TagWithCount } from "@/lib/types";
 import { MoodSelector } from "@/components/mood/MoodSelector";
 import { Button } from "@/components/ui/Button";
@@ -20,14 +22,16 @@ interface EntryFormProps {
   saving?: boolean;
   submitLabel?: string;
   cancelLabel?: string;
+  lockDate?: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
   onCreateTag: (name: string) => Promise<Tag>;
   onSubmit: (payload: EntryPayload) => void;
   onCancel: () => void;
   extraActions?: ReactNode;
 }
 
-const inputClass =
-  "w-full rounded-xl border border-border bg-bg px-3.5 py-2.5 text-sm outline-none transition-colors placeholder:text-muted/70 focus:border-accent";
+export const inputClass =
+  "w-full rounded-xl border border-border bg-bg px-3.5 py-2.5 text-sm text-text outline-none transition-colors placeholder:text-muted focus:border-accent";
 
 export function EntryForm({
   initial,
@@ -35,6 +39,8 @@ export function EntryForm({
   saving = false,
   submitLabel = "Save entry",
   cancelLabel = "Cancel",
+  lockDate = false,
+  onDirtyChange,
   onCreateTag,
   onSubmit,
   onCancel,
@@ -52,6 +58,20 @@ export function EntryForm({
     const extras = createdTags.filter((tag) => !seen.has(tag.id)).map((tag) => ({ ...tag, entry_count: 0 }));
     return [...tags, ...extras];
   }, [tags, createdTags]);
+
+  const dirty = useMemo(() => {
+    if (moodScore !== initial.mood_score) return true;
+    if (!lockDate && entryDate !== initial.entry_date) return true;
+    if (title !== initial.title) return true;
+    if (notes !== initial.notes) return true;
+    if (tagIds.length !== initial.tag_ids.length) return true;
+    const before = new Set(initial.tag_ids);
+    return tagIds.some((id) => !before.has(id));
+  }, [entryDate, initial, lockDate, moodScore, notes, tagIds, title]);
+
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
 
   const toggleTag = (id: string) => {
     setTagIds((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
@@ -78,22 +98,33 @@ export function EntryForm({
 
   return (
     <form id="entry-form" onSubmit={handleSubmit} className="space-y-5" noValidate>
-      <div>
-        <label htmlFor="entry-date" className="mb-1.5 block text-sm font-medium">
-          Date
-        </label>
-        <input
-          id="entry-date"
-          type="date"
-          value={entryDate}
-          min="1900-01-01"
-          max="2200-12-31"
-          required
-          onChange={(event) => setEntryDate(event.target.value)}
-          className={`${inputClass} max-w-56`}
-        />
-        <p className="mt-1.5 text-xs text-muted">One entry per date. Past dates are welcome for historical check-ins.</p>
-      </div>
+      {lockDate ? (
+        <div>
+          <p className="mb-1.5 text-sm font-medium">Date</p>
+          <div className="flex h-11 max-w-64 items-center gap-2.5 rounded-xl border border-border bg-surface-2 px-3.5 text-sm text-text-2">
+            <CalendarDays size={15} className="shrink-0 text-muted" aria-hidden="true" />
+            <span className="truncate">{formatLong(entryDate)}</span>
+          </div>
+          <p className="mt-1.5 text-xs text-muted">The date stays fixed when you edit an entry.</p>
+        </div>
+      ) : (
+        <div>
+          <label htmlFor="entry-date" className="mb-1.5 block text-sm font-medium">
+            Date
+          </label>
+          <input
+            id="entry-date"
+            type="date"
+            value={entryDate}
+            min="1900-01-01"
+            max="2200-12-31"
+            required
+            onChange={(event) => setEntryDate(event.target.value)}
+            className={`${inputClass} max-w-56`}
+          />
+          <p className="mt-1.5 text-xs text-muted">One entry per date. Past dates are welcome for historical check-ins.</p>
+        </div>
+      )}
 
       <fieldset>
         <legend className="mb-2 text-sm font-medium">

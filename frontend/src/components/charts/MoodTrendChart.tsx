@@ -15,11 +15,11 @@ function TrendTooltip({ active, payload }: TrendTooltipProps) {
   if (!point) return null;
   const mood = getMood(point.mood_score);
   return (
-    <div className="rounded-xl border border-border bg-surface px-3 py-2 text-xs shadow-pop">
+    <div className="rounded-xl border border-border bg-surface-2 px-3 py-2 text-xs shadow-pop">
       <p className="font-semibold">{formatLong(point.date)}</p>
       <p className="mt-0.5 flex items-center gap-1.5 text-muted">
         <span
-          className="inline-block h-2.5 w-2.5 rounded-sm border border-black/10"
+          className="inline-block h-2.5 w-2.5 rounded-sm"
           style={{ backgroundColor: mood?.color }}
           aria-hidden="true"
         />

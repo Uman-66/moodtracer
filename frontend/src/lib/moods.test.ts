@@ -27,10 +27,10 @@ describe("mood colour utility", () => {
     for (const [score, , color] of EXPECTED) {
       expect(moodColor(score)).toBe(color);
     }
-    expect(moodColor(null)).toBe("#E5E7EB");
-    expect(moodColor(undefined)).toBe("#E5E7EB");
-    expect(moodColor(0)).toBe("#E5E7EB");
-    expect(moodColor(11)).toBe("#E5E7EB");
+    expect(moodColor(null)).toBe("#303036");
+    expect(moodColor(undefined)).toBe("#303036");
+    expect(moodColor(0)).toBe("#303036");
+    expect(moodColor(11)).toBe("#303036");
     expect(cellColor(null)).not.toBe(moodColor(5));
     expect(moodLabel(null)).toBe("No entry");
   });
