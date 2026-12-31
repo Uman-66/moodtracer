@@ -53,10 +53,10 @@ export function MoodSelector({ value, onChange, idPrefix = "mood" }: MoodSelecto
               tabIndex={active || (value === null && mood.score === 1) ? 0 : -1}
               onClick={() => onChange(mood.score)}
               onKeyDown={(event) => handleKeyDown(event, mood.score)}
-              className={`group relative flex min-h-[70px] flex-col items-center justify-center gap-1.5 rounded-[10px] border px-0.5 py-3 transition-[transform,border-color,filter] duration-150 ease-out sm:min-h-[80px] sm:px-1 ${
+              className={`group relative flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-[16px] border px-0.5 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] backdrop-blur-md transition-[transform,border-color,filter,box-shadow] duration-200 ease-out sm:min-h-[82px] sm:px-1 ${
                 active
-                  ? "z-10 -translate-y-0.5 border-transparent ring-2 ring-text/85 ring-offset-2 ring-offset-surface"
-                  : "border-hairline hover:-translate-y-0.5 hover:border-border-strong hover:brightness-[1.08]"
+                  ? "z-10 -translate-y-1 scale-[1.04] border-transparent ring-2 ring-text/80 ring-offset-2 ring-offset-transparent shadow-[0_14px_30px_-12px_rgba(40,80,130,0.45)]"
+                  : "border-[var(--glass-border)] hover:-translate-y-0.5 hover:scale-[1.02] hover:border-[var(--glass-border-bright)] hover:brightness-[1.06]"
               }`}
               style={{
                 backgroundColor: active ? mood.color : `color-mix(in srgb, ${mood.color} 17%, transparent)`,

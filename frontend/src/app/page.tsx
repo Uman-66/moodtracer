@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import { formatLong, formatMonthYear } from "@/lib/dates";
@@ -80,35 +80,42 @@ export default function DashboardPage() {
 
   return (
     <div>
-      {/* Section A: welcome header */}
-      <header className="mb-12 flex flex-wrap items-end justify-between gap-6">
+      {/* Section A: today header */}
+      <header className="dashboard-header mb-8 flex flex-wrap items-end justify-between gap-5">
         <div className="min-w-0">
-          <h1 className="font-display text-[40px] leading-[0.98] tracking-[-0.02em] text-text sm:text-[52px]">
-            Your days, your <em className="italic">story.</em>
+          <p className="hero-eyebrow font-mono text-[12px] font-semibold uppercase tracking-[0.16em] text-accent">Overview</p>
+          <h1 className="hero-title mt-2 font-display text-[46px] leading-[0.95] tracking-[-0.02em] text-text sm:text-[58px]">
+            Today
           </h1>
-          <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] text-muted">
-            <span className="tabular-nums">{today ? formatLong(today) : "\u00a0"}</span>
+          <div className="hero-meta mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[12.5px] font-medium text-muted sm:text-[13px]">
+            <span className="tabular-nums">{today ? formatLong(today) : " "}</span>
             <span className={`inline-flex items-center gap-1.5 ${recorded ? "text-teal" : "text-muted"}`}>
               <span className={`h-1.5 w-1.5 rounded-full ${recorded ? "bg-teal" : "bg-muted"}`} aria-hidden="true" />
-              {recorded ? "Today's check-in is in" : "Today's check-in is open"}
+              {recorded ? "Check-in complete" : "Check-in open"}
             </span>
           </div>
-          <p className="mt-3 max-w-lg text-[14px] leading-relaxed text-text-2">
-            A private record of how you have been.
-          </p>
         </div>
-        <Link
-          href={`/${defaultView}`}
-          className="pb-1 text-xs font-medium text-text-2 underline decoration-border-strong underline-offset-4 transition-colors hover:text-text"
-        >
-          Open {defaultViewLabel} calendar
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href={`/${defaultView}`}
+            className="inline-flex h-10 items-center rounded-[12px] border border-[var(--glass-border)] bg-[var(--glass-2)] px-3.5 text-xs font-medium text-text-2 backdrop-blur-md transition-[transform,background-color,color] duration-200 hover:-translate-y-0.5 hover:bg-[var(--glass-3)] hover:text-text"
+          >
+            Open {defaultViewLabel} calendar
+          </Link>
+          <Link
+            href="/settings"
+            aria-label="Settings"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-[12px] border border-[var(--glass-border)] bg-[var(--glass-2)] text-text-2 backdrop-blur-md transition-[transform,background-color,color] duration-200 hover:-translate-y-0.5 hover:bg-[var(--glass-3)] hover:text-text"
+          >
+            <Settings size={17} aria-hidden="true" />
+          </Link>
+        </div>
       </header>
 
       {/* Section B: daily mood check-in */}
       <section
         aria-label="Today's check-in"
-        className="glass-spotlight rounded-[16px] border border-hairline bg-surface p-6 sm:p-9"
+        className="glass-spotlight rounded-[24px] border p-5 sm:p-9"
       >
         {!todayReady || todayEntryState.loading ? (
           <LoadingBlock label="Checking today…" />
@@ -163,7 +170,7 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="rounded-[16px] border border-hairline bg-surface p-5 sm:p-7">
+        <div className="glass-card rounded-[20px] border bg-surface p-5 sm:p-7">
           {yearState.error ? (
             <ErrorBlock message={yearState.error} onRetry={yearState.reload} />
           ) : yearState.loading || !yearData ? (
@@ -185,7 +192,7 @@ export default function DashboardPage() {
                   </button>
                 ) : null}
               </div>
-              <div className="glass-inset rounded-[12px] border border-hairline p-4 sm:p-6">
+              <div className="glass-inset rounded-[16px] border p-4 sm:p-6">
                 <YearGrid
                   data={yearData}
                   today={today}
@@ -225,7 +232,7 @@ export default function DashboardPage() {
             View all
           </Link>
         </div>
-        <div className="border-y border-hairline">
+        <div className="glass-card rounded-[20px] border bg-surface p-2 sm:p-4">
           {recentState.error ? (
             <div className="py-4">
               <ErrorBlock message={recentState.error} onRetry={recentState.reload} />
@@ -247,7 +254,7 @@ export default function DashboardPage() {
               }
             />
           ) : (
-            <div className="flex flex-col divide-y divide-hairline">
+            <div className="flex flex-col gap-1">
               {recent.items.slice(0, 3).map((entry: Entry) => (
                 <EntryRow key={entry.id} entry={entry} onOpen={openView} />
               ))}

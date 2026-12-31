@@ -60,7 +60,7 @@ export function TodayCheckIn({ date, entry, onOpenFull }: TodayCheckInProps) {
     <div>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[11.5px] text-muted">{entry ? "Today's check-in" : "Today's check-in is open"}</p>
+          <p className="spotlight-label text-[11.5px] text-muted">{entry ? "Today's check-in" : "Today's check-in is open"}</p>
           <h2 className="mt-2 font-display text-[30px] leading-[1.05] tracking-[-0.01em] text-text sm:text-[36px]">
             How are you feeling today?
           </h2>
@@ -82,10 +82,10 @@ export function TodayCheckIn({ date, entry, onOpenFull }: TodayCheckInProps) {
       </div>
 
       {entry ? (
-        <div className="mt-7 rounded-[12px] border border-hairline bg-surface-2 p-5">
+        <div className="glass-inset mt-7 rounded-[18px] border p-5">
           <div className="flex items-center gap-3">
             <span
-              className="flex h-11 w-11 items-center justify-center rounded-[10px] font-mono text-lg"
+              className="flex h-12 w-12 items-center justify-center rounded-[14px] font-mono text-lg shadow-[0_10px_24px_-12px_rgba(40,80,130,0.45)]"
               style={{ backgroundColor: entry.mood_color, color: moodInk(entry.mood_score) }}
             >
               {entry.mood_score}

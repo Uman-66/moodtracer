@@ -151,8 +151,8 @@ describe("YearGrid (month-column Year in Pixels)", () => {
     const farDate = container.querySelector('button[data-date="2026-07-20"]') as HTMLElement;
 
     fireEvent.mouseEnter(day);
-    expect(day.querySelector<HTMLElement>("[data-year-pixel]")?.style.transform).toBe("scale(1.7) translateY(-2px)");
-    expect(other.querySelector<HTMLElement>("[data-year-pixel]")?.style.transform).toBe("scale(1.25) translateY(-0.8px)");
+    expect(day.querySelector<HTMLElement>("[data-year-pixel]")?.style.transform).toBe("scale(1.28) translateY(-1px)");
+    expect(other.querySelector<HTMLElement>("[data-year-pixel]")?.style.transform).toBe("");
     expect(farDate.querySelector<HTMLElement>("[data-year-pixel]")?.style.transform).toBe("");
   });
 

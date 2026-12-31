@@ -7,8 +7,10 @@ type Variant = "primary" | "secondary" | "ghost" | "danger" | "danger-ghost";
 type Size = "sm" | "md" | "icon";
 
 const VARIANTS: Record<Variant, string> = {
-  primary: "bg-accent text-accent-ink hover:bg-accent-hover active:bg-accent-hover",
-  secondary: "border border-hairline bg-transparent text-text hover:border-border-strong hover-surface",
+  primary:
+    "bg-accent text-accent-ink shadow-[0_12px_28px_-14px_var(--accent)] hover:bg-accent-hover hover:shadow-[0_16px_34px_-14px_var(--accent)]",
+  secondary:
+    "border border-[var(--glass-border)] bg-[var(--glass-2)] text-text backdrop-blur-md hover:border-[var(--glass-border-bright)] hover:bg-[var(--glass-3)]",
   ghost: "text-text-2 hover-surface hover:text-text",
   danger: "bg-danger text-[#2a0f12] hover:brightness-95 active:brightness-90",
   "danger-ghost": "text-danger hover:bg-danger-soft",
@@ -41,7 +43,7 @@ export function Button({
     <button
       type={type ?? "button"}
       disabled={disabled || loading}
-      className={`inline-flex shrink-0 items-center justify-center font-medium transition-[color,background-color,border-color,transform,filter] duration-150 ease-out hover:-translate-y-px active:translate-y-0 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-40 disabled:hover:translate-y-0 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
+      className={`inline-flex shrink-0 items-center justify-center font-medium transition-[color,background-color,border-color,transform,filter,box-shadow] duration-200 ease-out hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40 disabled:hover:translate-y-0 ${VARIANTS[variant]} ${SIZES[size]} ${className}`}
       {...rest}
     >
       {loading ? <Loader2 size={size === "sm" ? 14 : 15} className="animate-spin" aria-hidden="true" /> : null}

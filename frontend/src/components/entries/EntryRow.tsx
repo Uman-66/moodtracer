@@ -11,7 +11,7 @@ export function EntryRow({ entry, onOpen }: { entry: Entry; onOpen: (entry: Entr
     <button
       type="button"
       onClick={() => onOpen(entry)}
-      className="group flex w-full items-start gap-4 px-2 py-5 text-left transition-colors duration-150 hover-surface sm:px-3"
+      className="group flex w-full items-start gap-4 rounded-[14px] px-3 py-4 text-left transition-[background-color,transform] duration-200 ease-out hover:-translate-y-0.5 hover:bg-[var(--hover-surface)]"
     >
       <span className="flex w-10 shrink-0 flex-col items-center pt-0.5" aria-hidden="true">
         <span className="font-display text-[26px] leading-none tabular-nums text-text">{date.getDate()}</span>

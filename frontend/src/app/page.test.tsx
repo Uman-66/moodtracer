@@ -186,7 +186,7 @@ beforeEach(() => {
 describe("Dashboard", () => {
   it("shows the welcome header, today's check-in and the signature year chart", async () => {
     renderDashboard();
-    expect(screen.getByRole("heading", { level: 1, name: "Your days, your story." })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Today" })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "How are you feeling today?" })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Year in pixels" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: /2026 Year in Pixels: 12 of 365 days recorded/ })).toBeInTheDocument();

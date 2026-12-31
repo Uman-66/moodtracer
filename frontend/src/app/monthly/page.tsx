@@ -129,18 +129,18 @@ export default function MonthlyPage() {
       </div>
 
       {state.error ? (
-        <div className="rounded-[16px] border border-hairline bg-surface p-6 sm:p-8">
+        <div className="glass-card rounded-[20px] border bg-surface p-6 sm:p-8">
           <ErrorBlock message={state.error} onRetry={state.reload} />
         </div>
       ) : state.loading || !data || !stats || !view ? (
-        <div className="rounded-[16px] border border-hairline bg-surface p-6 sm:p-8">
+        <div className="glass-card rounded-[20px] border bg-surface p-6 sm:p-8">
           <LoadingBlock label="Loading month…" />
         </div>
       ) : (
         <div className="space-y-10">
           <section
             aria-label={`${formatMonthYear(data.year, data.month)} calendar`}
-            className="rounded-[16px] border border-hairline bg-surface p-5 sm:p-8"
+            className="glass-card rounded-[20px] border bg-surface p-5 sm:p-8"
           >
             <div className="mx-auto max-w-3xl">
               <MonthCalendar

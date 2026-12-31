@@ -29,7 +29,7 @@ export function Modal({ title, subtitle, onClose, children, footer, wide = false
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#08121b]/80 p-0 backdrop-blur-sm sm:items-center sm:p-5"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#08121b]/70 p-0 backdrop-blur-md sm:items-center sm:p-5"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -38,7 +38,7 @@ export function Modal({ title, subtitle, onClose, children, footer, wide = false
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className={`flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[18px] border border-border-strong/80 bg-surface shadow-pop sm:rounded-[18px] ${
+        className={`animate-tab-pop flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[24px] border border-[var(--glass-border-bright)] bg-surface-3 shadow-pop sm:rounded-[24px] ${
           wide ? "sm:max-w-2xl" : "sm:max-w-lg"
         }`}
       >

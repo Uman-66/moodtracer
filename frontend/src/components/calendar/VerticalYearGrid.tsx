@@ -82,8 +82,6 @@ export function VerticalYearGrid({
     [yearDays],
   );
   const readoutDay = yearDays.find((day) => day.date === activeDate) ?? latestRecorded;
-  const activeMonthIndex = activeDate ? Number(activeDate.slice(5, 7)) - 1 : null;
-  const activeDayOfMonth = activeDate ? Number(activeDate.slice(8, 10)) : null;
 
   return (
     <div className="mx-auto w-full max-w-[560px]">
@@ -137,19 +135,12 @@ export function VerticalYearGrid({
                 const isSelected = selectedDate === day.date;
                 const isToday = today === day.date;
                 const isActive = activeDate === day.date;
-                const distanceFromActive =
-                  activeMonthIndex === null || activeDayOfMonth === null
-                    ? Number.POSITIVE_INFINITY
-                    : Math.hypot(monthIndex - activeMonthIndex, dayOfMonth - activeDayOfMonth);
-                const waveStrength = Math.max(0, 1 - distanceFromActive / 3);
                 const scoreLabel = day.has_entry ? `${category} ${day.score}, ${day.label}` : `no ${category} entry`;
                 const pixelColor =
                   day.has_entry && day.score !== null ? colorForScore(day.score) : "var(--empty-cell)";
                 const glowColor = day.has_entry && day.score !== null ? colorForScore(day.score) : "#c1d9e6";
                 const tooltipId = `year-pixel-tooltip-${day.date}`;
                 const dateTooltipBelow = dayOfMonth <= 2;
-                const pixelScale = isActive ? 1.7 : 1 + waveStrength * 0.38;
-                const pixelLift = isActive ? 2 : waveStrength * 1.2;
 
                 return (
                   <button
@@ -170,13 +161,13 @@ export function VerticalYearGrid({
                     onFocus={() => setActiveDate(day.date)}
                     className="year-pixel relative flex min-h-5 min-w-0 w-full items-center justify-center justify-self-center rounded-full hover:z-20 focus-visible:z-20"
                     style={{
-                      zIndex: isActive ? 40 : waveStrength > 0 ? Math.round(10 + waveStrength * 15) : undefined,
+                      zIndex: isActive ? 40 : undefined,
                     }}
                   >
                     <span
                       data-year-pixel
                       aria-hidden="true"
-                      className={`pixel-tile relative flex size-[clamp(11px,2.8vw,14px)] items-center justify-center rounded-full transition-[transform,filter,box-shadow] duration-300 ease-[cubic-bezier(.2,.8,.2,1.15)] ${
+                      className={`pixel-tile relative flex size-[clamp(11px,2.8vw,14px)] items-center justify-center rounded-full transition-[transform,filter,box-shadow] duration-200 ease-out ${
                         isSelected
                           ? "ring-2 ring-accent ring-offset-1 ring-offset-bg"
                           : isToday
@@ -185,21 +176,12 @@ export function VerticalYearGrid({
                       }`}
                       style={{
                         backgroundColor: pixelColor,
-                        transform:
-                          isActive || waveStrength > 0
-                            ? `scale(${Number(pixelScale.toFixed(2))}) translateY(-${Number(pixelLift.toFixed(2))}px)`
-                            : undefined,
+                        transform: isActive ? "scale(1.28) translateY(-1px)" : undefined,
                         transformOrigin: "center",
-                        filter: isActive
-                          ? "brightness(1.12) saturate(1.08)"
-                          : waveStrength > 0
-                            ? "brightness(1.06) saturate(1.03)"
-                            : undefined,
+                        filter: isActive ? "brightness(1.12) saturate(1.08)" : undefined,
                         boxShadow: isActive
-                          ? `0 4px 9px -2px ${glowColor}bb, 0 0 13px ${glowColor}66`
-                          : waveStrength > 0
-                            ? `0 2px 7px -4px ${glowColor}aa`
-                            : undefined,
+                          ? `0 2px 8px -2px ${glowColor}bb, 0 0 10px ${glowColor}55`
+                          : undefined,
                       }}
                     >
                       {day.has_entry && day.has_notes ? (

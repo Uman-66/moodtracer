@@ -35,7 +35,7 @@ export default function ProductivityJournalPage() {
         <span>{total} {total === 1 ? "day" : "days"} recorded</span>
         {pageCount > 1 ? <span>Page {page + 1} of {pageCount}</span> : null}
       </div>
-      <div className="border-y border-hairline">
+      <div className="glass-card rounded-[20px] border bg-surface p-2 sm:p-4">
         {state.error ? (
           <div className="py-5"><ErrorBlock message={state.error} onRetry={state.reload} /></div>
         ) : state.loading && !state.data ? (
@@ -51,14 +51,14 @@ export default function ProductivityJournalPage() {
             }
           />
         ) : (
-          <div className="divide-y divide-hairline">
+          <div className="flex flex-col gap-1">
             {entries.map((entry) => {
               const level = getProductivityLevel(entry.score);
               return (
                 <Link
                   key={entry.id}
                   href={`/productivity?date=${entry.entry_date}`}
-                  className="flex min-h-[76px] items-center gap-4 py-3 transition-colors hover-surface"
+                  className="flex min-h-[76px] items-center gap-4 rounded-[14px] px-2 py-3 transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-[var(--hover-surface)]"
                 >
                   <span
                     className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[11px] font-mono text-[15px] text-accent-ink"

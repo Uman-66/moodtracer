@@ -77,10 +77,10 @@ function NavLink({
       href={item.href}
       onClick={onNavigate}
       aria-current={active ? "page" : undefined}
-      className={`flex h-9 items-center rounded-[8px] px-3 text-[13px] transition-colors duration-150 ${
+      className={`flex h-10 items-center rounded-[12px] px-3 text-[13px] transition-[background-color,color,box-shadow,transform] duration-200 ease-out ${
         active
-          ? "bg-accent-soft font-medium text-accent"
-          : "text-text-2 hover-surface hover:text-text"
+          ? "bg-accent-soft font-medium text-text shadow-[inset_0_1px_0_var(--glass-highlight)]"
+          : "text-text-2 hover:bg-[var(--hover-surface)] hover:text-text"
       }`}
     >
       {item.label}
@@ -134,9 +134,9 @@ export function AppShell({ children }: { children: ReactNode }) {
   const moreActive = !MOBILE_PRIMARY_ITEMS.some((item) => isPrimaryActive(item.href));
 
   return (
-    <div className="min-h-full">
+    <div className="app-root min-h-full">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-hairline bg-sidebar lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-hairline bg-sidebar shadow-[18px_0_60px_-42px_rgba(30,70,120,0.45)] backdrop-blur-2xl lg:flex">
         <div className="px-5 pb-8 pt-7">
           <Link href="/" aria-label="Moodtracer home" className="inline-flex rounded-lg">
             <BrandMark />
@@ -152,7 +152,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-hairline bg-sidebar px-4 py-3 lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-hairline bg-sidebar px-4 py-3 backdrop-blur-2xl lg:hidden">
         <Link href="/" aria-label="Moodtracer home" className="inline-flex items-center gap-2 rounded-lg">
           <BrandMark compact />
           <span className="font-display text-[21px] leading-none tracking-[-0.01em] text-text">Moodtracer</span>
@@ -168,7 +168,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="Bottom navigation"
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-hairline bg-sidebar/95 px-1 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-hairline bg-sidebar px-1 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-12px_40px_-22px_rgba(40,90,150,0.45)] backdrop-blur-2xl lg:hidden"
       >
         <div className="mx-auto grid max-w-lg grid-cols-5">
           {MOBILE_PRIMARY_ITEMS.map(({ href, label, Icon }) => {
@@ -178,8 +178,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] leading-tight transition-colors ${
-                  active ? "text-accent" : "text-muted hover:text-text-2"
+                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-[14px] px-1 text-[10px] leading-tight transition-[background-color,color] duration-200 ${
+                  active ? "bg-accent-soft text-text" : "text-muted hover:bg-[var(--hover-surface)] hover:text-text-2"
                 }`}
               >
                 <Icon size={17} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
@@ -194,8 +194,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             aria-controls="mobile-more-sections"
             aria-pressed={moreActive || moreOpen}
             onClick={() => setMoreOpen((open) => !open)}
-            className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] leading-tight transition-colors ${
-              moreActive || moreOpen ? "text-accent" : "text-muted hover:text-text-2"
+            className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-[14px] px-1 text-[10px] leading-tight transition-[background-color,color] duration-200 ${
+              moreActive || moreOpen ? "bg-accent-soft text-text" : "text-muted hover:bg-[var(--hover-surface)] hover:text-text-2"
             }`}
           >
             <MoreHorizontal size={18} aria-hidden="true" />
@@ -217,7 +217,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-label="More sections"
-            className="animate-tab-pop fixed inset-x-3 z-50 mx-auto max-h-[min(60vh,480px)] max-w-md overflow-y-auto rounded-2xl border border-hairline bg-surface p-4 shadow-pop lg:hidden"
+            className="animate-tab-pop fixed inset-x-3 z-50 mx-auto max-h-[min(60vh,480px)] max-w-md overflow-y-auto rounded-2xl border border-[var(--glass-border-bright)] bg-surface-3 p-4 shadow-pop lg:hidden"
             style={{ bottom: "calc(4.75rem + env(safe-area-inset-bottom))" }}
           >
             <div className="mb-3 flex items-center justify-between">

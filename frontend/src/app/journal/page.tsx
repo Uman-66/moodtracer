@@ -94,7 +94,7 @@ export default function JournalPage() {
       />
 
       {/* Search and filters */}
-      <div className="mb-10">
+      <div className="glass-card mb-8 rounded-[20px] border bg-surface p-4 sm:p-5">
         <div>
           <label htmlFor="journal-search" className="sr-only">
             Search title or notes
@@ -184,15 +184,15 @@ export default function JournalPage() {
       </div>
 
       {listState.error ? (
-        <div className="rounded-[16px] border border-hairline bg-surface p-4 sm:p-5">
+        <div className="glass-card rounded-[20px] border bg-surface p-4 sm:p-5">
           <ErrorBlock message={listState.error} onRetry={listState.reload} />
         </div>
       ) : listState.loading ? (
-        <div className="rounded-[16px] border border-hairline bg-surface p-4 sm:p-5">
+        <div className="glass-card rounded-[20px] border bg-surface p-4 sm:p-5">
           <LoadingBlock label="Loading journal…" />
         </div>
       ) : !data || data.items.length === 0 ? (
-        <div className="rounded-[16px] border border-hairline bg-surface p-4 sm:p-5">
+        <div className="glass-card rounded-[20px] border bg-surface p-4 sm:p-5">
           <EmptyState
             title={hasFilters ? "No entries match these filters" : "Your journal is empty"}
             description={
@@ -224,8 +224,8 @@ export default function JournalPage() {
                   {group.items.length} {group.items.length === 1 ? "entry" : "entries"}
                 </span>
               </div>
-              <div className="border-t border-hairline">
-                <div className="flex flex-col divide-y divide-hairline">
+              <div className="glass-card rounded-[20px] border bg-surface p-2 sm:p-4">
+                <div className="flex flex-col gap-1">
                   {group.items.map((entry) => (
                     <EntryRow key={entry.id} entry={entry} onOpen={openView} />
                   ))}

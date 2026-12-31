@@ -166,7 +166,7 @@ export default function ProductivityPage() {
 
       <section
         aria-labelledby="productivity-check-in"
-        className="glass-spotlight rounded-[16px] border border-hairline bg-surface p-5 sm:p-8"
+        className="glass-spotlight rounded-[24px] border p-5 sm:p-8"
       >
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -182,7 +182,7 @@ export default function ProductivityPage() {
               type="date"
               value={selectedDate ?? ""}
               onChange={(event) => selectDate(event.target.value)}
-              className="h-9 rounded-[9px] border border-hairline bg-bg/60 px-2.5 font-mono text-xs text-text outline-none transition-colors focus:border-accent"
+              className="h-9 rounded-[9px] border border-hairline bg-[var(--glass-inset-fill)] backdrop-blur-md px-2.5 font-mono text-xs text-text outline-none transition-colors focus:border-accent"
             />
           </label>
         </div>
@@ -193,7 +193,7 @@ export default function ProductivityPage() {
         ) : selectedState.loading ? (
           <LoadingBlock label="Checking this day…" />
         ) : selectedEntry ? (
-          <article className="rounded-[12px] border border-hairline bg-surface-2 p-5">
+          <article className="glass-inset rounded-[18px] border p-5">
             <div className="flex items-center gap-3">
               <span
                 className="flex h-12 w-12 items-center justify-center rounded-[10px] font-mono text-lg"
@@ -257,7 +257,7 @@ export default function ProductivityPage() {
                   maxLength={200}
                   onChange={(event) => setTitle(event.target.value)}
                   placeholder="A small headline for the day"
-                  className="h-10 rounded-[9px] border border-hairline bg-bg/45 px-3 text-[13px] text-text outline-none transition-colors placeholder:text-muted/70 focus:border-accent"
+                  className="h-10 rounded-[9px] border border-hairline bg-[var(--glass-inset-fill)] backdrop-blur-md px-3 text-[13px] text-text outline-none transition-colors placeholder:text-muted/70 focus:border-accent"
                 />
               </label>
               <label className="flex flex-col gap-1.5 text-[11px] text-muted sm:row-span-2">
@@ -269,7 +269,7 @@ export default function ProductivityPage() {
                   onChange={(event) => setNotes(event.target.value)}
                   placeholder="What helped you focus? What got in the way?"
                   rows={3}
-                  className="min-h-[92px] resize-y rounded-[9px] border border-hairline bg-bg/45 px-3 py-2.5 text-[13px] leading-relaxed text-text outline-none transition-colors placeholder:text-muted/70 focus:border-accent"
+                  className="min-h-[92px] resize-y rounded-[9px] border border-hairline bg-[var(--glass-inset-fill)] backdrop-blur-md px-3 py-2.5 text-[13px] leading-relaxed text-text outline-none transition-colors placeholder:text-muted/70 focus:border-accent"
                 />
               </label>
               <div className="flex flex-wrap items-end gap-2 sm:row-start-2">
@@ -324,7 +324,7 @@ export default function ProductivityPage() {
             </Button>
           </div>
         </div>
-        <div className="rounded-[16px] border border-hairline bg-surface p-4 sm:p-6">
+        <div className="glass-card rounded-[20px] border bg-surface p-4 sm:p-6">
           {monthState.error ? (
             <ErrorBlock message={monthState.error} onRetry={monthState.reload} />
           ) : monthState.loading || !monthState.data || !monthView || monthDays === null ? (
@@ -341,7 +341,7 @@ export default function ProductivityPage() {
                 </span>
                 <span><strong className="font-medium text-text">{monthDays - monthEntries.length}</strong> open days</span>
               </div>
-              <div className="glass-inset rounded-[12px] border border-hairline px-2 py-3 sm:p-5">
+              <div className="glass-inset rounded-[16px] border px-2 py-3 sm:p-5">
                 <ProductivityMonthCalendar
                   year={monthView.year}
                   month={monthView.month}
@@ -379,7 +379,7 @@ export default function ProductivityPage() {
             </Button>
           </div>
         </div>
-        <div className="rounded-[16px] border border-hairline bg-surface p-5 sm:p-7">
+        <div className="glass-card rounded-[20px] border bg-surface p-5 sm:p-7">
           {yearState.error ? (
             <ErrorBlock message={yearState.error} onRetry={yearState.reload} />
           ) : yearState.loading || !yearState.data || year === null ? (
@@ -418,7 +418,7 @@ export default function ProductivityPage() {
             Full journal
           </Link>
         </div>
-        <div className="border-y border-hairline">
+        <div className="glass-card rounded-[20px] border bg-surface p-2 sm:p-4">
           {recentState.error ? (
             <div className="py-4"><ErrorBlock message={recentState.error} onRetry={recentState.reload} /></div>
           ) : recentState.loading ? (
@@ -429,7 +429,7 @@ export default function ProductivityPage() {
               <p className="mt-1 text-xs text-muted">Your productivity entries will gather here, one day at a time.</p>
             </div>
           ) : (
-            <div className="divide-y divide-hairline">
+            <div className="flex flex-col gap-1">
               {recentState.data.items.map((entry) => {
                 const level = getProductivityLevel(entry.score);
                 return (

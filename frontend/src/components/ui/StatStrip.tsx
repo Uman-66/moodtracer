@@ -9,8 +9,8 @@ export interface StatStripItem {
 }
 
 /**
- * A strip of metrics set like an almanac table: one shared hairline above and
- * below, thin dividers between columns, no nested boxes and no icons.
+ * A row of frosted-glass metric tiles. Each metric keeps its own glass card so
+ * the summary reads like the rest of the glass interface.
  */
 export function StatStrip({
   items,
@@ -28,16 +28,13 @@ export function StatStrip({
         ? "grid-cols-1 sm:grid-cols-2"
         : "grid-cols-1 sm:grid-cols-3";
   return (
-    <div className={`grid ${grid} border-y border-hairline ${className}`}>
-      {items.map((item, index) => (
+    <div className={`grid ${grid} gap-4 ${className}`}>
+      {items.map((item) => (
         <div
           key={item.label}
-          className={`min-w-0 px-1 py-5 sm:px-6 sm:first:pl-0 ${
-            index > 0 ? "border-t border-hairline sm:border-t-0 sm:border-l" : ""
-          } ${columns === 4 && index === 2 ? "sm:border-l-0 lg:border-l" : ""}`}
+          className="glass-card min-w-0 rounded-[18px] border bg-surface p-5 transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5"
         >
-          <p className="text-[11.5px] text-muted">{item.label}</p>
-          <p className="mt-2 flex items-center gap-2 font-display text-[30px] leading-none tracking-[-0.01em] text-text sm:text-[32px]">
+          <p className="flex items-center gap-2 text-[11.5px] text-muted">
             {item.dotColor ? (
               <span
                 className="inline-block h-2 w-2 shrink-0 rounded-full"
@@ -45,7 +42,10 @@ export function StatStrip({
                 aria-hidden="true"
               />
             ) : null}
-            <span className="min-w-0 break-words tabular-nums">{item.value}</span>
+            {item.label}
+          </p>
+          <p className="mt-2.5 break-words font-display text-[28px] leading-none tracking-[-0.01em] tabular-nums text-text sm:text-[30px]">
+            {item.value}
           </p>
           {item.hint ? <p className="mt-2 text-xs leading-snug text-text-2">{item.hint}</p> : null}
         </div>

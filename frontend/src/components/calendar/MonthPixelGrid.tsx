@@ -46,10 +46,6 @@ export function MonthPixelGrid({
 }: MonthPixelGridProps) {
   const [activeDate, setActiveDate] = useState<string | null>(null);
   const headers = weekdayOrder(weekStart);
-  const activeDay = days.find((day) => day.date === activeDate);
-  const activeIndex = activeDay ? leadingBlanks + activeDay.day - 1 : null;
-  const activeRow = activeIndex === null ? null : Math.floor(activeIndex / 7);
-  const activeColumn = activeIndex === null ? null : activeIndex % 7;
 
   return (
     <div>
@@ -74,11 +70,6 @@ export function MonthPixelGrid({
           const gridIndex = leadingBlanks + day.day - 1;
           const row = Math.floor(gridIndex / 7);
           const column = gridIndex % 7;
-          const distance =
-            activeRow === null || activeColumn === null
-              ? Number.POSITIVE_INFINITY
-              : Math.hypot(column - activeColumn, row - activeRow);
-          const waveStrength = Math.max(0, 1 - distance / 2.5);
           const isActive = activeDate === day.date;
           const isSelected = selectedDate === day.date;
           const isToday = today === day.date;
@@ -91,8 +82,8 @@ export function MonthPixelGrid({
             : category === "mood"
               ? "no entry"
               : "no productivity entry";
-          const scale = isActive ? 1.24 : 1 + waveStrength * 0.1;
-          const lift = isActive ? 2 : waveStrength * 0.75;
+          const scale = isActive ? 1.08 : 1;
+          const lift = isActive ? 1 : 0;
           const ring = isSelected
             ? "ring-2 ring-text ring-offset-1 ring-offset-surface"
             : isToday
@@ -120,26 +111,21 @@ export function MonthPixelGrid({
               onMouseEnter={() => setActiveDate(day.date)}
               onFocus={() => setActiveDate(day.date)}
               className="relative z-0 flex min-h-9 w-full items-center justify-center rounded-md transition-[filter] duration-150 hover:z-10 focus-visible:z-20"
-              style={{ zIndex: isActive ? 40 : waveStrength > 0 ? Math.round(10 + waveStrength * 15) : undefined }}
+              style={{ zIndex: isActive ? 40 : undefined }}
             >
               <span
                 data-month-pixel
                 aria-hidden="true"
-                className={`pixel-tile relative flex size-[clamp(22px,6.4vw,30px)] items-center justify-center rounded-[5px] font-mono text-[9px] tabular-nums transition-[transform,filter,box-shadow] duration-300 ease-[cubic-bezier(.2,.8,.2,1.15)] ${ring}`}
+                className={`pixel-tile relative flex size-[clamp(22px,6.4vw,30px)] items-center justify-center rounded-[5px] font-mono text-[9px] tabular-nums transition-[transform,filter,box-shadow] duration-200 ease-out ${ring}`}
                 style={{
                   backgroundColor: pixelColor,
                   color: pixelInk,
-                  transform:
-                    isActive || waveStrength > 0
-                      ? `scale(${Number(scale.toFixed(2))}) translateY(-${Number(lift.toFixed(2))}px)`
-                      : undefined,
+                  transform: isActive ? `scale(${scale}) translateY(-${lift}px)` : undefined,
                   transformOrigin: "center",
-                  filter: isActive ? "brightness(1.1) saturate(1.08)" : waveStrength > 0 ? "brightness(1.04)" : undefined,
+                  filter: isActive ? "brightness(1.1) saturate(1.08)" : undefined,
                   boxShadow: isActive
-                    ? `0 4px 12px -4px ${pixelColor}bb, 0 0 12px ${pixelColor}55`
-                    : waveStrength > 0
-                      ? `0 2px 7px -5px ${pixelColor}aa`
-                      : undefined,
+                    ? `0 2px 10px -3px ${pixelColor}bb, 0 0 10px ${pixelColor}44`
+                    : undefined,
                 }}
               >
                 {day.day}

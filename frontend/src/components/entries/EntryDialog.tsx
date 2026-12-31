@@ -137,7 +137,7 @@ function EntryView({ entry }: { entry: Entry }) {
     <div className="space-y-6">
       <div className="flex items-center gap-4">
         <span
-          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[12px] text-[28px] font-semibold tabular-nums"
+          className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[18px] text-[28px] font-semibold tabular-nums shadow-[0_16px_34px_-16px_rgba(40,80,130,0.5)]"
           style={{ backgroundColor: mood?.color, color: moodInk(entry.mood_score) }}
         >
           {entry.mood_score}

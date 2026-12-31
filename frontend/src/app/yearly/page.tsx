@@ -95,7 +95,7 @@ export default function YearlyPage() {
         }
       />
 
-      <section aria-label="Year in Pixels chart" className="rounded-[16px] border border-hairline bg-surface p-5 sm:p-8">
+      <section aria-label="Year in Pixels chart" className="glass-card rounded-[20px] border bg-surface p-5 sm:p-8">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-2">
             <Button

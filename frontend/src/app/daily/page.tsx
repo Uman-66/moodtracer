@@ -85,15 +85,15 @@ export default function DailyPage() {
       </div>
 
       {state.error ? (
-        <div className="rounded-[16px] border border-hairline bg-surface p-6 sm:p-9">
+        <div className="glass-card rounded-[20px] border bg-surface p-6 sm:p-9">
           <ErrorBlock message={state.error} onRetry={state.reload} />
         </div>
       ) : loading ? (
-        <div className="rounded-[16px] border border-hairline bg-surface p-6 sm:p-9">
+        <div className="glass-card rounded-[20px] border bg-surface p-6 sm:p-9">
           <LoadingBlock label="Loading this day…" />
         </div>
       ) : !entry ? (
-        <div className="rounded-[16px] border border-hairline bg-surface px-6 py-4">
+        <div className="glass-card rounded-[20px] border bg-surface px-6 py-4">
           <EmptyState
             title="Nothing recorded for this day"
             description="Add one mood to keep the day. Notes can wait."
@@ -105,7 +105,7 @@ export default function DailyPage() {
           />
         </div>
       ) : (
-        <article className="rounded-[16px] border border-hairline bg-surface px-6 py-8 sm:px-10 sm:py-10">
+        <article className="glass-card rounded-[20px] border bg-surface px-6 py-8 sm:px-10 sm:py-10">
           <div className="flex flex-wrap items-start justify-between gap-5">
             <div className="flex min-w-0 items-center gap-4 sm:gap-5">
               <span

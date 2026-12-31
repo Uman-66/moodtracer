@@ -2,7 +2,7 @@ import type { HTMLAttributes, ReactNode } from "react";
 
 export function Card({ className = "", children, ...rest }: HTMLAttributes<HTMLDivElement> & { children: ReactNode }) {
   return (
-    <div className={`rounded-[16px] border border-hairline bg-surface p-6 sm:p-7 ${className}`} {...rest}>
+    <div className={`glass-card rounded-[20px] border bg-surface p-5 sm:p-7 ${className}`} {...rest}>
       {children}
     </div>
   );

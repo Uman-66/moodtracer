@@ -123,11 +123,11 @@ export default function WeeklyPage() {
       </div>
 
       {state.error ? (
-        <div className="rounded-[16px] border border-hairline bg-surface p-6 sm:p-8">
+        <div className="glass-card rounded-[20px] border bg-surface p-6 sm:p-8">
           <ErrorBlock message={state.error} onRetry={state.reload} />
         </div>
       ) : state.loading || !data || !stats ? (
-        <div className="rounded-[16px] border border-hairline bg-surface p-6 sm:p-8">
+        <div className="glass-card rounded-[20px] border bg-surface p-6 sm:p-8">
           <LoadingBlock label="Loading week…" />
         </div>
       ) : (
