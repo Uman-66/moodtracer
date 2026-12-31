@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DataProvider } from "@/components/providers/DataProvider";
 import { SettingsProvider } from "@/components/providers/SettingsProvider";
@@ -71,5 +71,31 @@ describe("Productivity permanent entries", () => {
     expect(screen.queryByRole("group", { name: /Choose a productivity score/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /edit|delete|save permanently/i })).not.toBeInTheDocument();
     expect(productivityApi.createEntry).not.toHaveBeenCalled();
+  });
+
+  it("ignores a cleared date instead of querying year zero", async () => {
+    render(
+      <DataProvider>
+        <SettingsProvider>
+          <ToastProvider>
+            <ProductivityPage />
+          </ToastProvider>
+        </SettingsProvider>
+      </DataProvider>,
+    );
+
+    expect(await screen.findByRole("group", { name: "December 2026 productivity calendar" })).toBeInTheDocument();
+    const input = screen.getByLabelText("Productivity entry date");
+    expect(input).toHaveValue("2026-12-31");
+    const callsBefore = vi.mocked(productivityApi.listEntries).mock.calls.length;
+
+    fireEvent.change(input, { target: { value: "" } });
+
+    await waitFor(() => expect(input).toHaveValue("2026-12-31"));
+    expect(vi.mocked(productivityApi.listEntries).mock.calls.length).toBe(callsBefore);
+    expect(screen.queryByText(/Input should be a valid date/)).not.toBeInTheDocument();
+    for (const [params] of vi.mocked(productivityApi.listEntries).mock.calls) {
+      expect(params?.start).not.toBe("0-01-01");
+    }
   });
 });

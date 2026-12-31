@@ -76,14 +76,13 @@ export function MonthPixelGrid({
           const pixelColor =
             day.has_entry && day.score !== null ? colorForScore(day.score) : "var(--empty-cell)";
           const pixelInk = day.has_entry && day.score !== null ? inkForScore(day.score) : "var(--muted)";
+          const ringColor = day.has_entry && day.score !== null ? pixelColor : "var(--text-2)";
           const tooltipId = `month-pixel-tooltip-${day.date}`;
           const scoreLabel = day.has_entry
             ? `${category} ${day.score} ${day.label}`
             : category === "mood"
               ? "no entry"
               : "no productivity entry";
-          const scale = isActive ? 1.08 : 1;
-          const lift = isActive ? 1 : 0;
           const ring = isSelected
             ? "ring-2 ring-text ring-offset-1 ring-offset-surface"
             : isToday
@@ -116,16 +115,13 @@ export function MonthPixelGrid({
               <span
                 data-month-pixel
                 aria-hidden="true"
-                className={`pixel-tile relative flex size-[clamp(22px,6.4vw,30px)] items-center justify-center rounded-[5px] font-mono text-[9px] tabular-nums transition-[transform,filter,box-shadow] duration-200 ease-out ${ring}`}
+                className={`pixel-tile relative flex size-[clamp(22px,6.4vw,30px)] items-center justify-center rounded-[5px] font-mono text-[9px] tabular-nums transition-[filter] duration-200 ease-out ${ring}`}
                 style={{
                   backgroundColor: pixelColor,
                   color: pixelInk,
-                  transform: isActive ? `scale(${scale}) translateY(-${lift}px)` : undefined,
-                  transformOrigin: "center",
-                  filter: isActive ? "brightness(1.1) saturate(1.08)" : undefined,
-                  boxShadow: isActive
-                    ? `0 2px 10px -3px ${pixelColor}bb, 0 0 10px ${pixelColor}44`
-                    : undefined,
+                  filter: isActive ? "brightness(1.12) saturate(1.08)" : undefined,
+                  outline: isActive ? `2px solid ${ringColor}` : undefined,
+                  outlineOffset: isActive ? "2px" : undefined,
                 }}
               >
                 {day.day}

@@ -64,10 +64,15 @@ describe("VerticalYearGrid", () => {
       backgroundColor: PRODUCTIVITY_LEVELS[9].color,
     });
     fireEvent.mouseEnter(recorded);
-    expect(recordedPixel.style.transform).toBe("scale(1.28) translateY(-1px)");
+    expect(recordedPixel.style.transform).toBe("");
     expect(missingPixel.style.transform).toBe("");
+    expect(recordedPixel.style.outline).toContain("2px solid");
+    expect(missingPixel.style.outline).toBe("");
     expect(
       container.querySelector<HTMLElement>('button[data-date="2026-04-30"] [data-year-pixel]')?.style.transform,
+    ).toBe("");
+    expect(
+      container.querySelector<HTMLElement>('button[data-date="2026-04-30"] [data-year-pixel]')?.style.outline,
     ).toBe("");
     expect(screen.getByRole("tooltip")).toHaveTextContent("Focus 8");
     fireEvent.click(recorded);

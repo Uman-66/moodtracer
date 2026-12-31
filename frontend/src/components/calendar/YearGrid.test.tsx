@@ -141,7 +141,7 @@ describe("YearGrid (month-column Year in Pixels)", () => {
     expect(onSelect).toHaveBeenCalledWith("2026-06-15");
   });
 
-  it("highlights the active day and leaves other dates still", () => {
+  it("highlights the active day with an outline and no zoom", () => {
     const data = buildYear(2026, {
       "2026-06-15": { has_entry: true, mood_score: 7, mood_label: "Good", mood_color: "#9CCC65" },
     });
@@ -151,9 +151,16 @@ describe("YearGrid (month-column Year in Pixels)", () => {
     const farDate = container.querySelector('button[data-date="2026-07-20"]') as HTMLElement;
 
     fireEvent.mouseEnter(day);
-    expect(day.querySelector<HTMLElement>("[data-year-pixel]")?.style.transform).toBe("scale(1.28) translateY(-1px)");
+    const dayPixel = day.querySelector<HTMLElement>("[data-year-pixel]");
+    expect(dayPixel?.style.transform).toBe("");
+    expect(dayPixel?.style.outline).toContain("2px solid");
     expect(other.querySelector<HTMLElement>("[data-year-pixel]")?.style.transform).toBe("");
+    expect(other.querySelector<HTMLElement>("[data-year-pixel]")?.style.outline).toBe("");
     expect(farDate.querySelector<HTMLElement>("[data-year-pixel]")?.style.transform).toBe("");
+    expect(farDate.querySelector<HTMLElement>("[data-year-pixel]")?.style.outline).toBe("");
+    for (const pixel of container.querySelectorAll<HTMLElement>("[data-year-pixel]")) {
+      expect(pixel.style.transform).toBe("");
+    }
   });
 
   it("updates the readout when a missing day receives keyboard focus", () => {

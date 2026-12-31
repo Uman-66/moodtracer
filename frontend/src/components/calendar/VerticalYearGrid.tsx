@@ -139,6 +139,7 @@ export function VerticalYearGrid({
                 const pixelColor =
                   day.has_entry && day.score !== null ? colorForScore(day.score) : "var(--empty-cell)";
                 const glowColor = day.has_entry && day.score !== null ? colorForScore(day.score) : "#c1d9e6";
+                const ringColor = day.has_entry && day.score !== null ? colorForScore(day.score) : "var(--text-2)";
                 const tooltipId = `year-pixel-tooltip-${day.date}`;
                 const dateTooltipBelow = dayOfMonth <= 2;
 
@@ -167,7 +168,7 @@ export function VerticalYearGrid({
                     <span
                       data-year-pixel
                       aria-hidden="true"
-                      className={`pixel-tile relative flex size-[clamp(11px,2.8vw,14px)] items-center justify-center rounded-full transition-[transform,filter,box-shadow] duration-200 ease-out ${
+                      className={`pixel-tile relative flex size-[clamp(11px,2.8vw,14px)] items-center justify-center rounded-full transition-[filter] duration-200 ease-out ${
                         isSelected
                           ? "ring-2 ring-accent ring-offset-1 ring-offset-bg"
                           : isToday
@@ -176,12 +177,9 @@ export function VerticalYearGrid({
                       }`}
                       style={{
                         backgroundColor: pixelColor,
-                        transform: isActive ? "scale(1.28) translateY(-1px)" : undefined,
-                        transformOrigin: "center",
-                        filter: isActive ? "brightness(1.12) saturate(1.08)" : undefined,
-                        boxShadow: isActive
-                          ? `0 2px 8px -2px ${glowColor}bb, 0 0 10px ${glowColor}55`
-                          : undefined,
+                        filter: isActive ? "brightness(1.15) saturate(1.08)" : undefined,
+                        outline: isActive ? `2px solid ${ringColor}` : undefined,
+                        outlineOffset: isActive ? "1.5px" : undefined,
                       }}
                     >
                       {day.has_entry && day.has_notes ? (

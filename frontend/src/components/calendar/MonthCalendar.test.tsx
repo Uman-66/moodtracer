@@ -72,7 +72,7 @@ describe("MonthCalendar", () => {
     expect((missing.querySelector("[data-month-pixel]") as HTMLElement).style.backgroundColor).toBe("var(--empty-cell)");
   });
 
-  it("lifts the hovered day without moving nearby pixels", () => {
+  it("highlights the hovered day without zooming or moving nearby pixels", () => {
     const { container } = render(
       <MonthCalendar data={december2026()} weekStart="monday" today="2026-12-30" onSelectDate={() => undefined} />,
     );
@@ -82,9 +82,12 @@ describe("MonthCalendar", () => {
     const pixel = (button: HTMLElement) => button.querySelector("[data-month-pixel]") as HTMLElement;
 
     fireEvent.mouseEnter(active);
-    expect(pixel(active).style.transform).toBe("scale(1.08) translateY(-1px)");
+    expect(pixel(active).style.transform).toBe("");
     expect(pixel(neighbor).style.transform).toBe("");
     expect(pixel(distant).style.transform).toBe("");
+    expect(pixel(active).style.outline).toContain("2px solid");
+    expect(pixel(neighbor).style.outline).toBe("");
+    expect(pixel(distant).style.outline).toBe("");
     expect(screen.getByRole("tooltip")).toHaveTextContent("Mood 9 · Excellent");
   });
 

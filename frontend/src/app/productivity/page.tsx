@@ -40,6 +40,16 @@ function ProductivityLegend() {
   );
 }
 
+function isSelectableDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const year = Number(value.slice(0, 4));
+  const month = Number(value.slice(5, 7));
+  const day = Number(value.slice(8, 10));
+  if (year < 1900 || year > 2200) return false;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
 export default function ProductivityPage() {
   const today = useToday();
   const { weekStart } = useSettings();
@@ -56,7 +66,7 @@ export default function ProductivityPage() {
   useEffect(() => {
     if (!today) return;
     const requestedDate = new URLSearchParams(window.location.search).get("date");
-    const initialDate = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) ? requestedDate : today;
+    const initialDate = requestedDate && isSelectableDate(requestedDate) ? requestedDate : today;
     setSelectedDate((current) => current ?? initialDate);
     setYear((current) => current ?? Number(initialDate.slice(0, 4)));
     setMonthView(
@@ -117,6 +127,7 @@ export default function ProductivityPage() {
   const currentMonth = today ? Number(today.slice(5, 7)) : null;
 
   const selectDate = (date: string) => {
+    if (!isSelectableDate(date)) return;
     setSelectedDate(date);
     setScore(null);
     setTitle("");
@@ -180,6 +191,8 @@ export default function ProductivityPage() {
             <input
               aria-label="Productivity entry date"
               type="date"
+              min="1900-01-01"
+              max="2200-12-31"
               value={selectedDate ?? ""}
               onChange={(event) => selectDate(event.target.value)}
               className="h-9 rounded-[9px] border border-hairline bg-[var(--glass-inset-fill)] backdrop-blur-md px-2.5 font-mono text-xs text-text outline-none transition-colors focus:border-accent"
