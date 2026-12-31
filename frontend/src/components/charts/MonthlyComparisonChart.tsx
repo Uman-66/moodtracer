@@ -2,6 +2,7 @@
 
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { MonthlyComparisonMonth } from "@/lib/types";
+import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 
 interface Row extends MonthlyComparisonMonth {
   short: string;
@@ -31,6 +32,7 @@ function MonthTooltip({ active, payload }: MonthTooltipProps) {
 }
 
 export function MonthlyComparisonChart({ months, height = 250 }: { months: MonthlyComparisonMonth[]; height?: number }) {
+  const prefersReducedMotion = usePrefersReducedMotion();
   const data: Row[] = months.map((month) => ({
     ...month,
     short: month.month_name.slice(0, 3),
@@ -62,12 +64,26 @@ export function MonthlyComparisonChart({ months, height = 250 }: { months: Month
             width={40}
           />
           <Tooltip content={<MonthTooltip />} cursor={{ fill: "var(--surface-2)", opacity: 0.4 }} />
-          <Bar dataKey="bar" stackId="m" isAnimationActive={false} maxBarSize={18}>
+          <Bar
+            dataKey="bar"
+            stackId="m"
+            isAnimationActive={!prefersReducedMotion}
+            animationDuration={500}
+            animationEasing="ease-in-out"
+            maxBarSize={18}
+          >
             {data.map((row) => (
               <Cell key={row.month} fill="var(--accent)" opacity={row.average === null ? 0 : 0.82} />
             ))}
           </Bar>
-          <Bar dataKey="missingBar" stackId="m" isAnimationActive={false} maxBarSize={18}>
+          <Bar
+            dataKey="missingBar"
+            stackId="m"
+            isAnimationActive={!prefersReducedMotion}
+            animationDuration={500}
+            animationEasing="ease-in-out"
+            maxBarSize={18}
+          >
             {data.map((row) => (
               <Cell key={row.month} fill="var(--empty-cell)" opacity={0.7} />
             ))}

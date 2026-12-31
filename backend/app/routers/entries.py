@@ -2,15 +2,15 @@ import uuid
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..errors import BadRequestError, ConflictError, NotFoundError
-from ..models import DailyEntry, Tag, utcnow
-from ..schemas import EntryCreate, EntryListOut, EntryOut, EntryUpdate, serialize_entry
+from ..models import DailyEntry, Tag
+from ..schemas import EntryCreate, EntryListOut, EntryOut, serialize_entry
 
 router = APIRouter(prefix="/api/entries", tags=["entries"])
 
@@ -120,39 +120,13 @@ def create_entry(payload: EntryCreate, db: Session = Depends(get_db)):
     return serialize_entry(entry)
 
 
-@router.put("/{entry_id}", response_model=EntryOut)
-def update_entry(entry_id: uuid.UUID, payload: EntryUpdate, db: Session = Depends(get_db)):
-    entry = get_entry_or_404(db, entry_id)
-    data = payload.model_dump(exclude_unset=True)
-    if "entry_date" in data and data["entry_date"] is None:
-        raise BadRequestError("'entry_date' cannot be null")
-    if "mood_score" in data and data["mood_score"] is None:
-        raise BadRequestError("'mood_score' cannot be null")
-
-    new_date = data.get("entry_date", entry.entry_date)
-    if new_date != entry.entry_date:
-        clash = db.scalar(select(DailyEntry).where(DailyEntry.entry_date == new_date, DailyEntry.id != entry.id))
-        if clash is not None:
-            raise ConflictError(f"An entry already exists for {new_date.isoformat()}")
-        entry.entry_date = new_date
-
-    for field in ("mood_score", "title", "notes"):
-        if field in data:
-            setattr(entry, field, data[field])
-    if "tag_ids" in data and data["tag_ids"] is not None:
-        entry.tags = _resolve_tags(db, data["tag_ids"])
-
-    # Bump explicitly so a tag-only edit also changes updated_at (SQLite has no trigger).
-    entry.updated_at = utcnow()
-
-    _commit_or_conflict(db, f"An entry already exists for {entry.entry_date.isoformat()}")
-    db.refresh(entry)
-    return serialize_entry(entry)
+@router.put("/{entry_id}")
+def update_entry(entry_id: uuid.UUID, db: Session = Depends(get_db)):
+    get_entry_or_404(db, entry_id)
+    raise ConflictError("Mood entries are permanent and cannot be changed")
 
 
-@router.delete("/{entry_id}", status_code=204)
+@router.delete("/{entry_id}")
 def delete_entry(entry_id: uuid.UUID, db: Session = Depends(get_db)):
-    entry = get_entry_or_404(db, entry_id)
-    db.delete(entry)
-    db.commit()
-    return Response(status_code=204)
+    get_entry_or_404(db, entry_id)
+    raise ConflictError("Mood entries are permanent and cannot be deleted")

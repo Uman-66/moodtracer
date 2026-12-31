@@ -1,6 +1,6 @@
 "use client";
 
-import { Menu, X } from "lucide-react";
+import { BookOpen, Briefcase, CalendarDays, Home, MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -15,6 +15,8 @@ interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Overview" },
+  { href: "/productivity", label: "Productivity" },
+  { href: "/productivity/journal", label: "Productivity journal" },
   { href: "/daily", label: "Daily" },
   { href: "/weekly", label: "Weekly" },
   { href: "/monthly", label: "Monthly" },
@@ -22,6 +24,13 @@ export const NAV_ITEMS: NavItem[] = [
   { href: "/insights", label: "Insights" },
   { href: "/journal", label: "Journal" },
   { href: "/settings", label: "Settings" },
+];
+
+const MOBILE_PRIMARY_ITEMS = [
+  { href: "/", label: "Home", Icon: Home },
+  { href: "/productivity", label: "Productivity", Icon: Briefcase },
+  { href: "/yearly", label: "Year", Icon: CalendarDays },
+  { href: "/journal", label: "Journal", Icon: BookOpen },
 ];
 
 const APP_VERSION = "1.2.0";
@@ -36,13 +45,13 @@ export function BrandMark({ compact = false }: { compact?: boolean }) {
       <svg viewBox="0 0 28 18" className="h-[18px] w-7 shrink-0" fill="none" aria-hidden="true">
         <path
           d="M3 13.5 C 7.5 12.6, 9 5.4, 14 6.2 S 19.5 11.6, 25 4.4"
-          stroke="rgba(244,241,245,0.34)"
+          stroke="var(--accent)"
           strokeWidth="1.1"
           strokeLinecap="round"
         />
-        <circle cx="3" cy="13.5" r="2" fill="#72B7AD" />
-        <circle cx="14" cy="6.2" r="2" fill="#A78BFA" />
-        <circle cx="25" cy="4.4" r="2" fill="#E9A77E" />
+        <circle cx="3" cy="13.5" r="2" fill="#7FC0C4" />
+        <circle cx="14" cy="6.2" r="2" fill="#91C8E3" />
+        <circle cx="25" cy="4.4" r="2" fill="#C1E3F2" />
       </svg>
       {compact ? null : (
         <span className="flex flex-col leading-none">
@@ -70,8 +79,8 @@ function NavLink({
       aria-current={active ? "page" : undefined}
       className={`flex h-9 items-center rounded-[8px] px-3 text-[13px] transition-colors duration-150 ${
         active
-          ? "bg-white/[0.055] font-medium text-accent"
-          : "text-text-2 hover:bg-white/[0.03] hover:text-text"
+          ? "bg-accent-soft font-medium text-accent"
+          : "text-text-2 hover-surface hover:text-text"
       }`}
     >
       {item.label}
@@ -101,29 +110,33 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const today = useToday();
   const { openForDate } = useEntryModal();
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
 
   useEffect(() => {
-    setDrawerOpen(false);
+    setMoreOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    if (!drawerOpen) return;
+    if (!moreOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setDrawerOpen(false);
+      if (event.key === "Escape") setMoreOpen(false);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [drawerOpen]);
+  }, [moreOpen]);
 
   const checkIn = () => {
     if (today) void openForDate(today);
   };
+  const isPrimaryActive = (href: string) =>
+    pathname === href || (href === "/productivity" && pathname.startsWith("/productivity/"));
+  const moreItems = NAV_ITEMS.filter((item) => !MOBILE_PRIMARY_ITEMS.some((primary) => primary.href === item.href));
+  const moreActive = !MOBILE_PRIMARY_ITEMS.some((item) => isPrimaryActive(item.href));
 
   return (
     <div className="min-h-full">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-hairline bg-sidebar/65 backdrop-blur-2xl lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-hairline bg-sidebar lg:flex">
         <div className="px-5 pb-8 pt-7">
           <Link href="/" aria-label="Moodtracer home" className="inline-flex rounded-lg">
             <BrandMark />
@@ -139,56 +152,99 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-hairline bg-sidebar/70 px-4 py-3 backdrop-blur-xl lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-hairline bg-sidebar px-4 py-3 lg:hidden">
         <Link href="/" aria-label="Moodtracer home" className="inline-flex items-center gap-2 rounded-lg">
           <BrandMark compact />
           <span className="font-display text-[21px] leading-none tracking-[-0.01em] text-text">Moodtracer</span>
         </Link>
         <div className="flex items-center gap-2">
-          <Button size="sm" onClick={checkIn} disabled={!today}>
-            Check in
-          </Button>
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-label="Open navigation"
-            aria-expanded={drawerOpen}
-            className="flex h-8 w-8 items-center justify-center rounded-[8px] border border-hairline text-text-2 transition-colors hover:bg-white/[0.04] hover:text-text"
-          >
-            <Menu size={17} aria-hidden="true" />
-          </button>
+          {pathname.startsWith("/productivity") ? null : (
+            <Button size="sm" onClick={checkIn} disabled={!today}>
+              Check in
+            </Button>
+          )}
         </div>
       </header>
 
-      {/* Mobile drawer */}
-      {drawerOpen ? (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
-          <div className="absolute inset-0 bg-[#0b0d1f]/70 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} />
-          <div className="relative flex h-full w-[264px] max-w-[84vw] flex-col border-r border-hairline bg-sidebar/85 px-3 py-6 shadow-pop backdrop-blur-2xl">
-            <div className="flex items-center justify-between px-2 pb-7">
-              <BrandMark />
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(false)}
-                aria-label="Close navigation"
-                className="rounded-[8px] p-2 text-muted transition-colors hover:bg-white/[0.04] hover:text-text"
+      <nav
+        aria-label="Bottom navigation"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-hairline bg-sidebar/95 px-1 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] backdrop-blur-xl lg:hidden"
+      >
+        <div className="mx-auto grid max-w-lg grid-cols-5">
+          {MOBILE_PRIMARY_ITEMS.map(({ href, label, Icon }) => {
+            const active = isPrimaryActive(href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] leading-tight transition-colors ${
+                  active ? "text-accent" : "text-muted hover:text-text-2"
+                }`}
               >
-                <X size={17} aria-hidden="true" />
-              </button>
-            </div>
-            <div className="scrollbar-thin flex-1 overflow-y-auto">
-              <NavLinks pathname={pathname} onNavigate={() => setDrawerOpen(false)} />
-            </div>
-            <div className="flex items-center justify-between px-2 pt-4 text-[11px] text-muted">
-              <span>Private journal</span>
-              <span className="font-mono text-[10.5px] tabular-nums">v{APP_VERSION}</span>
-            </div>
-          </div>
+                <Icon size={17} strokeWidth={active ? 2.2 : 1.8} aria-hidden="true" />
+                <span>{label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            aria-label="More sections"
+            aria-expanded={moreOpen}
+            aria-controls="mobile-more-sections"
+            aria-pressed={moreActive || moreOpen}
+            onClick={() => setMoreOpen((open) => !open)}
+            className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-xl px-1 text-[10px] leading-tight transition-colors ${
+              moreActive || moreOpen ? "text-accent" : "text-muted hover:text-text-2"
+            }`}
+          >
+            <MoreHorizontal size={18} aria-hidden="true" />
+            <span>More</span>
+          </button>
         </div>
+      </nav>
+
+      {moreOpen ? (
+        <>
+          <button
+            type="button"
+            aria-label="Close more sections"
+            className="fixed inset-0 z-40 bg-black/30 lg:hidden"
+            onClick={() => setMoreOpen(false)}
+          />
+          <div
+            id="mobile-more-sections"
+            role="dialog"
+            aria-modal="true"
+            aria-label="More sections"
+            className="animate-tab-pop fixed inset-x-3 z-50 mx-auto max-h-[min(60vh,480px)] max-w-md overflow-y-auto rounded-2xl border border-hairline bg-surface p-4 shadow-pop lg:hidden"
+            style={{ bottom: "calc(4.75rem + env(safe-area-inset-bottom))" }}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="font-display text-lg text-text">More sections</h2>
+              <span className="font-mono text-[10px] text-muted">v{APP_VERSION}</span>
+            </div>
+            <nav aria-label="More sections" className="grid grid-cols-2 gap-1">
+              {moreItems.map((item) => (
+                <NavLink
+                  key={item.href}
+                  item={item}
+                  active={pathname === item.href}
+                  onNavigate={() => setMoreOpen(false)}
+                />
+              ))}
+            </nav>
+          </div>
+        </>
       ) : null}
 
       <div className="lg:pl-56">
-        <main className="mx-auto w-full max-w-[1140px] px-5 pb-28 pt-8 sm:px-8 lg:px-12 lg:pt-12">{children}</main>
+        <main
+          key={pathname}
+          className="mx-auto w-full max-w-[1140px] animate-page-in px-5 pb-28 pt-8 sm:px-8 lg:px-12 lg:pt-12"
+        >
+          {children}
+        </main>
       </div>
     </div>
   );

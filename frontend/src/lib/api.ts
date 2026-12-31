@@ -9,6 +9,9 @@ import type {
   ImportResult,
   MonthCalendar,
   MonthlyComparison,
+  ProductivityEntry,
+  ProductivityEntryList,
+  ProductivityScore,
   Summary,
   Tag,
   TagWithCount,
@@ -118,9 +121,6 @@ export const api = {
     throw error;
   }),
   createEntry: (payload: EntryPayload) => request<Entry>("/entries", { method: "POST", body: body(payload) }),
-  updateEntry: (id: string, payload: Partial<EntryPayload>) =>
-    request<Entry>(`/entries/${id}`, { method: "PUT", body: body(payload) }),
-  deleteEntry: (id: string) => request<void>(`/entries/${id}`, { method: "DELETE" }),
 
   // Calendar
   getWeek: (date: string, weekStart: WeekStart) => request<WeekCalendar>(`/calendar/weekly${qs({ date, week_start: weekStart })}`),
@@ -145,9 +145,20 @@ export const api = {
 
   // Data
   previewImport: (backup: BackupFile) => request<ImportPreview>("/import/preview", { method: "POST", body: body(backup) }),
-  importBackup: (backup: BackupFile, mode: "skip" | "overwrite") =>
-    request<ImportResult>(`/import${qs({ on_conflict: mode })}`, { method: "POST", body: body(backup) }),
+  importBackup: (backup: BackupFile) => request<ImportResult>("/import", { method: "POST", body: body(backup) }),
   exportUrl: (format: "json" | "csv") => `/api/export${qs({ format })}`,
+};
+
+export const productivityApi = {
+  listEntries: (params: { start?: string; end?: string; limit?: number; offset?: number } = {}) =>
+    request<ProductivityEntryList>(`/productivity/entries${qs(params)}`),
+  getEntryByDate: (date: string) =>
+    request<ProductivityEntry>(`/productivity/entries/date/${date}`).catch((error: ApiError) => {
+      if (error.status === 404) return null;
+      throw error;
+    }),
+  createEntry: (payload: { entry_date: string; score: ProductivityScore; title: string | null; notes: string | null }) =>
+    request<ProductivityEntry>("/productivity/entries", { method: "POST", body: body(payload) }),
 };
 
 export function errorMessage(error: unknown): string {

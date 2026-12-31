@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { MonthCalendar as MonthCalendarData } from "@/lib/types";
@@ -61,13 +61,31 @@ describe("MonthCalendar", () => {
       <MonthCalendar data={december2026()} weekStart="monday" today="2026-12-30" onSelectDate={() => undefined} />,
     );
     const recorded = container.querySelector('button[data-date="2026-12-30"]') as HTMLElement;
-    expect(recorded).toHaveStyle({ backgroundColor: "#2EAD59" });
+    const recordedPixel = recorded.querySelector("[data-month-pixel]") as HTMLElement;
+    expect(recordedPixel).toHaveStyle({ backgroundColor: "#2EAD59" });
+    expect(recordedPixel).toHaveClass("pixel-tile");
     expect(recorded).toHaveAccessibleName("Wednesday, 30 December 2026, mood 9 Excellent, has notes");
-    expect(within(recorded).getByText("9")).toBeInTheDocument();
+    expect(within(recorded).getByText("30")).toBeInTheDocument();
 
     const missing = container.querySelector('button[data-date="2026-12-29"]') as HTMLElement;
     expect(missing).toHaveAccessibleName("Tuesday, 29 December 2026, no entry");
-    expect(missing.style.backgroundColor).toBe("var(--empty-cell)");
+    expect((missing.querySelector("[data-month-pixel]") as HTMLElement).style.backgroundColor).toBe("var(--empty-cell)");
+  });
+
+  it("zooms a selected day and nearby pixels without moving distant dates", () => {
+    const { container } = render(
+      <MonthCalendar data={december2026()} weekStart="monday" today="2026-12-30" onSelectDate={() => undefined} />,
+    );
+    const active = container.querySelector('button[data-date="2026-12-30"]') as HTMLElement;
+    const neighbor = container.querySelector('button[data-date="2026-12-29"]') as HTMLElement;
+    const distant = container.querySelector('button[data-date="2026-12-01"]') as HTMLElement;
+    const pixel = (button: HTMLElement) => button.querySelector("[data-month-pixel]") as HTMLElement;
+
+    fireEvent.mouseEnter(active);
+    expect(pixel(active).style.transform).toBe("scale(1.24) translateY(-2px)");
+    expect(pixel(neighbor).style.transform).toBe("scale(1.06) translateY(-0.45px)");
+    expect(pixel(distant).style.transform).toBe("");
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Mood 9 · Excellent");
   });
 
   it("opens the selected date when a day is clicked", async () => {

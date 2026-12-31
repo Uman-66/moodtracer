@@ -108,7 +108,7 @@ export default function DashboardPage() {
       {/* Section B: daily mood check-in */}
       <section
         aria-label="Today's check-in"
-        className="rounded-[16px] border border-hairline bg-surface p-6 sm:p-9"
+        className="glass-spotlight rounded-[16px] border border-hairline bg-surface p-6 sm:p-9"
       >
         {!todayReady || todayEntryState.loading ? (
           <LoadingBlock label="Checking today…" />
@@ -138,7 +138,7 @@ export default function DashboardPage() {
               aria-label="Previous year"
               disabled={!year}
               onClick={() => year && setYear(year - 1)}
-              className="flex h-8 w-8 items-center justify-center rounded-[8px] text-text-2 transition-colors hover:bg-white/[0.05] hover:text-text disabled:opacity-40"
+              className="flex h-8 w-8 items-center justify-center rounded-[8px] text-text-2 transition-colors hover-surface hover:text-text disabled:opacity-40"
             >
               <ChevronLeft size={16} aria-hidden="true" />
             </button>
@@ -150,7 +150,7 @@ export default function DashboardPage() {
               aria-label="Next year"
               disabled={!year}
               onClick={() => year && setYear(year + 1)}
-              className="flex h-8 w-8 items-center justify-center rounded-[8px] text-text-2 transition-colors hover:bg-white/[0.05] hover:text-text disabled:opacity-40"
+              className="flex h-8 w-8 items-center justify-center rounded-[8px] text-text-2 transition-colors hover-surface hover:text-text disabled:opacity-40"
             >
               <ChevronRight size={16} aria-hidden="true" />
             </button>
@@ -185,7 +185,7 @@ export default function DashboardPage() {
                   </button>
                 ) : null}
               </div>
-              <div className="rounded-[12px] border border-hairline bg-bg/50 p-4 sm:p-6">
+              <div className="glass-inset rounded-[12px] border border-hairline p-4 sm:p-6">
                 <YearGrid
                   data={yearData}
                   today={today}

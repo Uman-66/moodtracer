@@ -4,57 +4,128 @@
 @import "@astryxdesign/core/reset.css";
 @import "@astryxdesign/core/astryx.css";
 
-/*
- * Moodtracer design tokens — dark only, tinted indigo with frosted glass panels.
- * Surfaces are translucent white panes over an aurora canvas, so the colour
- * behind them shows through softly. Lavender is the single interface accent;
- * the ten mood colours carry all other strong colour.
- */
+/* Blue glass modes keep the journal calm while preserving the score palettes. */
 :root {
-  --bg: #1a1d33;
-  --sidebar: #1b1e38;
-  --surface: rgba(255, 255, 255, 0.065);
-  --surface-2: rgba(255, 255, 255, 0.09);
-  --surface-3: rgba(255, 255, 255, 0.135);
+  --bg: #080e1c;
+  --sidebar: #091426;
+  --surface: #101d31;
+  --surface-2: #182942;
+  --surface-3: #203752;
 
-  --border: rgba(255, 255, 255, 0.12);
-  --border-strong: rgba(255, 255, 255, 0.2);
-  --hairline: rgba(255, 255, 255, 0.12);
+  --border: rgba(183, 204, 239, 0.16);
+  --border-strong: rgba(183, 204, 239, 0.27);
+  --hairline: rgba(183, 204, 239, 0.1);
 
-  --text: #f5f3fb;
-  --text-2: #c7c4dc;
-  --muted: #9894b0;
+  --text: #eff5ff;
+  --text-2: #c3d0e5;
+  --muted: #91a2bd;
 
-  --accent: #a78bfa;
-  --accent-hover: #b9a2ff;
-  --accent-ink: #17112a;
-  --accent-soft: rgba(167, 139, 250, 0.14);
-  --purple: #8b7acb;
-  --rose: #d98ca3;
-  --peach: #e9a77e;
-  --blue: #80a9d6;
-  --teal: #72b7ad;
+  --accent: #9bc8ff;
+  --accent-hover: #c0ddff;
+  --accent-ink: #0b1830;
+  --accent-soft: rgba(121, 169, 238, 0.17);
+  --purple: #aaa2f1;
+  --rose: #d982a5;
+  --peach: #dca18e;
+  --blue: #91c4ff;
+  --teal: #84d1e2;
 
-  --success: #72b7ad;
-  --success-soft: rgba(114, 183, 173, 0.14);
-  --danger: #f08a8a;
-  --danger-soft: rgba(240, 138, 138, 0.12);
+  --success: #73b9ad;
+  --success-soft: rgba(115, 185, 173, 0.13);
+  --danger: #ed7785;
+  --danger-soft: rgba(237, 119, 133, 0.13);
 
-  /* Neutral cell for days without an entry (never a mood colour) */
-  --empty-cell: #363d5e;
+  /* Empty dates stay neutral and dark without borrowing a score color. */
+  --empty-cell: #2b3d57;
 
   --radius-sm: 8px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-xl: 18px;
 
-  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.09);
-  --shadow-raise: 0 18px 40px -26px rgba(6, 8, 24, 0.85);
-  --shadow-pop: 0 28px 80px -24px rgba(5, 7, 22, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --shadow-card: inset 0 1px 0 rgba(224, 238, 255, 0.1), inset 0 0 0 1px rgba(143, 181, 232, 0.045);
+  --shadow-raise: 0 20px 46px -30px rgba(0, 0, 0, 0.88), 0 0 30px -24px rgba(92, 145, 225, 0.5);
+  --shadow-pop: 0 28px 80px -24px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(224, 238, 255, 0.12);
+  --surface-shadow: 0 22px 48px -38px rgba(0, 0, 0, 0.9);
+  --theme-color: #080e1c;
+  --page-background:
+    radial-gradient(ellipse 76% 58% at 2% -8%, rgba(62, 131, 232, 0.48), transparent 72%),
+    radial-gradient(ellipse 62% 54% at 103% 5%, rgba(119, 105, 222, 0.34), transparent 74%),
+    radial-gradient(ellipse 58% 48% at 100% 34%, rgba(162, 75, 111, 0.18), transparent 72%),
+    radial-gradient(ellipse 70% 60% at 96% 92%, rgba(160, 76, 105, 0.17), transparent 72%),
+    radial-gradient(ellipse 78% 62% at 52% 112%, rgba(47, 128, 204, 0.28), transparent 72%);
+  --glass-panel-image:
+    radial-gradient(ellipse 85% 90% at 0% 0%, rgba(174, 209, 255, 0.17), transparent 68%),
+    linear-gradient(145deg, rgba(174, 209, 255, 0.2), rgba(101, 151, 224, 0.09) 48%, rgba(139, 125, 230, 0.13));
+  --glass-inset-image:
+    radial-gradient(ellipse 82% 100% at 0% 0%, rgba(126, 177, 246, 0.2), transparent 68%),
+    linear-gradient(145deg, rgba(126, 177, 246, 0.3), rgba(58, 99, 165, 0.2) 54%, rgba(135, 119, 219, 0.2));
+  --glass-inset-fill: rgba(13, 24, 42, 0.58);
+  --glass-inset-shadow: inset 0 1px 0 rgba(224, 238, 255, 0.17), inset 0 0 0 1px rgba(161, 191, 235, 0.11);
+  --pixel-glaze: linear-gradient(145deg, rgba(255, 255, 255, 0.2), transparent 58%, rgba(4, 18, 35, 0.22));
+  --pixel-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(4, 18, 35, 0.16);
+  --hover-surface: rgba(224, 237, 255, 0.055);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
   color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #e8eff9;
+  --sidebar: #e0e9f6;
+  --surface: #f8fbff;
+  --surface-2: #eef4fc;
+  --surface-3: #e3edf9;
+
+  --border: rgba(55, 82, 128, 0.15);
+  --border-strong: rgba(55, 82, 128, 0.25);
+  --hairline: rgba(55, 82, 128, 0.1);
+
+  --text: #15233a;
+  --text-2: #43536e;
+  --muted: #71819a;
+
+  --accent: #4d7fbe;
+  --accent-hover: #3567a6;
+  --accent-ink: #f8fbff;
+  --accent-soft: rgba(83, 130, 193, 0.13);
+  --purple: #6f70b4;
+  --rose: #b95678;
+  --peach: #b87369;
+  --blue: #4d7fbe;
+  --teal: #367e91;
+
+  --success: #337a6b;
+  --success-soft: rgba(51, 122, 107, 0.11);
+  --danger: #b8435c;
+  --danger-soft: rgba(184, 67, 92, 0.1);
+
+  --empty-cell: #c2d1e3;
+  --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.88), inset 0 0 0 1px rgba(70, 103, 155, 0.09);
+  --shadow-raise: 0 20px 46px -30px rgba(39, 64, 106, 0.32), 0 0 28px -24px rgba(74, 123, 197, 0.28);
+  --shadow-pop: 0 28px 70px -26px rgba(43, 65, 105, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  --surface-shadow: 0 20px 44px -36px rgba(50, 76, 119, 0.32);
+  --theme-color: #e8eff9;
+  --page-background:
+    radial-gradient(ellipse 76% 62% at 0% -10%, rgba(119, 183, 237, 0.58), transparent 72%),
+    radial-gradient(ellipse 64% 54% at 104% 2%, rgba(150, 157, 232, 0.4), transparent 74%),
+    radial-gradient(ellipse 58% 48% at 100% 34%, rgba(199, 119, 147, 0.16), transparent 72%),
+    radial-gradient(ellipse 70% 60% at 96% 92%, rgba(208, 135, 157, 0.18), transparent 72%),
+    radial-gradient(ellipse 78% 62% at 54% 112%, rgba(128, 185, 225, 0.38), transparent 72%);
+  --glass-panel-image:
+    radial-gradient(ellipse 85% 90% at 0% 0%, rgba(255, 255, 255, 0.64), transparent 68%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.91), rgba(239, 246, 255, 0.74) 52%, rgba(218, 230, 249, 0.52));
+  --glass-inset-image:
+    radial-gradient(ellipse 82% 100% at 0% 0%, rgba(255, 255, 255, 0.62), transparent 68%),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.91), rgba(221, 234, 250, 0.7) 58%, rgba(214, 220, 246, 0.57));
+  --glass-inset-fill: rgba(248, 251, 255, 0.56);
+  --glass-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.98), inset 0 0 0 1px rgba(73, 107, 158, 0.16);
+  --pixel-glaze: linear-gradient(145deg, rgba(255, 255, 255, 0.32), transparent 58%, rgba(35, 58, 91, 0.12));
+  --pixel-inset-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), inset 0 -1px 0 rgba(35, 58, 91, 0.12);
+  --hover-surface: rgba(59, 99, 157, 0.065);
+
+  color-scheme: light;
 }
 
 @theme inline {
@@ -97,15 +168,7 @@ body {
 
 body {
   background-color: var(--bg);
-  /* Aurora canvas: soft plum, blue, rose and teal light over indigo, under a faint dot paper. */
-  background-image:
-    radial-gradient(rgba(255, 255, 255, 0.055) 0.7px, transparent 0.7px),
-    radial-gradient(1100px 720px at 8% -10%, rgba(139, 124, 203, 0.46), transparent 62%),
-    radial-gradient(900px 700px at 96% 0%, rgba(74, 130, 190, 0.4), transparent 60%),
-    radial-gradient(820px 620px at 78% 96%, rgba(214, 128, 160, 0.24), transparent 64%),
-    radial-gradient(720px 560px at 2% 88%, rgba(72, 165, 158, 0.24), transparent 64%),
-    linear-gradient(180deg, #1b1e38 0%, #191b32 52%, #1d1a33 100%);
-  background-size: 20px 20px, auto, auto, auto, auto, auto;
+  background-image: var(--page-background);
   background-attachment: fixed;
   color: var(--text);
   font-family: var(--font-sans);
@@ -114,6 +177,89 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  transition: background-color 220ms var(--ease-out), color 180ms ease;
+}
+
+.bg-surface {
+  background-color: color-mix(in srgb, var(--surface) 68%, transparent);
+  background-image: var(--glass-panel-image);
+  backdrop-filter: blur(24px) saturate(132%);
+  box-shadow: var(--shadow-card), var(--surface-shadow);
+  transition: background-color 220ms var(--ease-out), border-color 180ms ease, box-shadow 220ms ease;
+}
+
+.bg-surface-2 {
+  background-image: var(--glass-panel-image);
+  backdrop-filter: blur(16px) saturate(116%);
+}
+
+.bg-surface-3 {
+  background-image: var(--glass-panel-image);
+  backdrop-filter: blur(18px) saturate(122%);
+}
+
+.bg-sidebar {
+  background-image: var(--glass-panel-image);
+  backdrop-filter: blur(20px) saturate(116%);
+}
+
+.glass-inset {
+  background:
+    var(--glass-inset-image),
+    var(--glass-inset-fill);
+  box-shadow: var(--glass-inset-shadow);
+  backdrop-filter: blur(18px) saturate(120%);
+}
+
+.glass-spotlight {
+  background:
+    radial-gradient(ellipse 84% 128% at 0% 0%, rgba(126, 179, 249, 0.26), transparent 66%),
+    radial-gradient(ellipse 70% 110% at 100% 100%, rgba(188, 95, 132, 0.15), transparent 72%),
+    linear-gradient(138deg, rgba(48, 77, 120, 0.64), rgba(16, 29, 49, 0.88) 52%, rgba(58, 43, 78, 0.68));
+  border-color: rgba(183, 204, 239, 0.22);
+  box-shadow:
+    0 30px 78px -46px rgba(0, 0, 0, 0.78),
+    0 0 42px -28px rgba(93, 145, 222, 0.42),
+    inset 0 1px 0 rgba(224, 238, 255, 0.18),
+    inset 0 0 0 1px rgba(121, 162, 217, 0.1);
+  backdrop-filter: blur(28px) saturate(145%);
+}
+
+:root[data-theme="light"] .glass-spotlight {
+  --bg: #e8f0fb;
+  --surface: #f9fcff;
+  --surface-2: #edf4fc;
+  --surface-3: #e3edf9;
+  --border: rgba(59, 89, 136, 0.18);
+  --border-strong: rgba(59, 89, 136, 0.28);
+  --hairline: rgba(59, 89, 136, 0.12);
+  --text: #15243c;
+  --text-2: #435670;
+  --muted: #71829a;
+  --accent: #18283f;
+  --accent-hover: #253d5c;
+  --accent-ink: #f8fbff;
+  --accent-soft: rgba(75, 126, 190, 0.13);
+  --hover-surface: rgba(53, 94, 151, 0.07);
+  background:
+    radial-gradient(ellipse 84% 128% at 0% 0%, rgba(151, 198, 250, 0.43), transparent 66%),
+    linear-gradient(138deg, rgba(255, 255, 255, 0.97), rgba(240, 247, 255, 0.93) 52%, rgba(221, 235, 253, 0.9));
+  border-color: rgba(255, 255, 255, 0.76);
+  box-shadow:
+    0 30px 78px -46px rgba(27, 63, 115, 0.64),
+    0 0 42px -28px rgba(113, 167, 235, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 0 0 1px rgba(83, 123, 175, 0.08);
+}
+
+.hover-surface:hover {
+  background-color: var(--hover-surface);
+}
+
+.pixel-tile {
+  background-image: var(--pixel-glaze);
+  background-blend-mode: soft-light;
+  box-shadow: var(--pixel-inset-shadow);
 }
 
 * {
@@ -121,25 +267,8 @@ body {
 }
 
 ::selection {
-  background: rgba(167, 139, 250, 0.32);
+  background: var(--accent-soft);
   color: var(--text);
-}
-
-/* Glass: translucent surface panes blur the aurora behind them and keep a faint top sheen. */
-[class~="bg-surface"],
-[class~="bg-surface-2"],
-[class~="bg-surface-3"] {
-  -webkit-backdrop-filter: blur(22px) saturate(1.35);
-  backdrop-filter: blur(22px) saturate(1.35);
-}
-
-[class~="bg-surface"] {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.015) 46%, rgba(255, 255, 255, 0));
-}
-
-[class~="bg-bg/50"] {
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
 }
 
 /* Focus: visible on controls, never doubled on text inputs. */
@@ -154,7 +283,7 @@ select option {
 }
 
 input[type="date"] {
-  color-scheme: dark;
+  color-scheme: inherit;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -185,4 +314,107 @@ input[type="date"] {
 
 .scrollbar-thin::-webkit-scrollbar-track {
   background: transparent;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-in {
+  animation: page-in 220ms var(--ease-out) both;
+}
+
+@keyframes tab-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-tab-pop {
+  animation: tab-pop 140ms var(--ease-out) both;
+}
+
+@keyframes heatmap-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pixel-grid {
+  animation: heatmap-in 260ms var(--ease-out) both;
+}
+
+.month-pixel-grid {
+  animation: heatmap-in 260ms var(--ease-out) both;
+}
+
+.year-pixel [role="tooltip"] {
+  animation: tooltip-in 140ms var(--ease-out) both;
+}
+
+.month-pixel-grid [role="tooltip"] {
+  animation: tooltip-in 140ms var(--ease-out) both;
+}
+
+@keyframes tooltip-in {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-page-in {
+    animation: none;
+  }
+
+  .animate-tab-pop {
+    animation: none;
+  }
+
+  .pixel-grid,
+  .month-pixel-grid,
+  .year-pixel [role="tooltip"],
+  .month-pixel-grid [role="tooltip"] {
+    animation: none;
+  }
+
+  .year-pixel [data-year-pixel] {
+    transform: none !important;
+    filter: none !important;
+    box-shadow: none !important;
+  }
+
+  .month-pixel-grid .pixel-tile {
+    transform: none !important;
+    filter: none !important;
+    box-shadow: none !important;
+  }
+
+  .pixel-tile:hover,
+  .pixel-tile:active,
+  .pixel-tile:focus-visible {
+    transform: none !important;
+  }
 }

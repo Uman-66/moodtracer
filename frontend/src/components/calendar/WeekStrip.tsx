@@ -23,7 +23,7 @@ export function WeekStrip({ data, today, selectedDate, onSelectDate }: WeekStrip
           ? "ring-1 ring-text/70"
           : isToday
             ? "ring-1 ring-accent/60"
-            : "hover:bg-white/[0.03]";
+            : "hover-surface";
         return (
           <button
             key={day.date}

@@ -10,7 +10,7 @@ import { useEntryModal } from "@/components/providers/EntryModalProvider";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
 import { Card, CardTitle } from "@/components/ui/Card";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { Tabs } from "@/components/ui/Tabs";
 import { EmptyState, ErrorBlock, LoadingBlock } from "@/components/ui/States";
 import { StatStrip } from "@/components/ui/StatStrip";
 import { MoodTrendChart } from "@/components/charts/MoodTrendChart";
@@ -63,7 +63,7 @@ function ExtremeDays({
                 type="button"
                 onClick={() => onPick(date)}
                 aria-label={`Open ${date}`}
-                className="rounded-[6px] border border-hairline px-2 py-1 font-mono text-[10.5px] text-text-2 transition-colors hover:bg-white/[0.05] hover:text-text"
+                className="rounded-[6px] border border-hairline px-2 py-1 font-mono text-[10.5px] text-text-2 transition-colors hover-surface hover:text-text"
               >
                 {today ? relativeDayLabel(date, today) : date}
               </button>
@@ -138,51 +138,57 @@ export default function InsightsPage() {
 
       {/* Mood over time */}
       <Card className="mb-10">
-        <CardTitle
-          action={
-            <SegmentedControl
-              options={TREND_OPTIONS}
-              value={trendDays}
-              onChange={setTrendDays}
-              ariaLabel="Trend period"
-              size="sm"
-            />
-          }
+        <CardTitle>Mood over time</CardTitle>
+        <div
+          id="mood-trend-panel"
+          role="tabpanel"
+          aria-labelledby={`mood-trend-tab-${trendDays}`}
+          tabIndex={0}
+          className="min-w-0 outline-none"
         >
-          Mood over time
-        </CardTitle>
-        {trendState.error ? (
-          <ErrorBlock message={trendState.error} onRetry={trendState.reload} />
-        ) : trendLoading ? (
-          <LoadingBlock label="Loading trend…" />
-        ) : !trend || trend.points.length === 0 ? (
-          <EmptyState
-            title="No entries in this period"
-            description={`Nothing was recorded in the last ${trendDays} days. Try a longer period or add today's check-in.`}
-            action={
-              today ? (
-                <Button size="sm" onClick={() => void openForDate(today)}>
-                  Add today&apos;s mood
-                </Button>
-              ) : undefined
-            }
-          />
-        ) : (
-          <>
-            <MoodTrendChart points={trend.points} height={280} />
-            <div className="mt-5 flex flex-wrap gap-x-7 gap-y-2 border-t border-hairline pt-4 font-mono text-[10.5px] text-muted">
-              <span>
-                Average <span className="font-medium tabular-nums text-text">{formatAverage(trend.average)}</span>
-              </span>
-              <span>
-                Recorded{" "}
-                <span className="font-medium tabular-nums text-text">
-                  {trend.recorded_days} of {trend.days} days
+          {trendState.error ? (
+            <ErrorBlock message={trendState.error} onRetry={trendState.reload} />
+          ) : trendLoading ? (
+            <LoadingBlock label="Loading trend…" />
+          ) : !trend || trend.points.length === 0 ? (
+            <EmptyState
+              title="No entries in this period"
+              description={`Nothing was recorded in the last ${trendDays} days. Try a longer period or add today's check-in.`}
+              action={
+                today ? (
+                  <Button size="sm" onClick={() => void openForDate(today)}>
+                    Add today&apos;s mood
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <>
+              <MoodTrendChart points={trend.points} height={280} />
+              <div className="mt-5 flex flex-wrap gap-x-7 gap-y-2 border-t border-hairline pt-4 font-mono text-[10.5px] text-muted">
+                <span>
+                  Average <span className="font-medium tabular-nums text-text">{formatAverage(trend.average)}</span>
                 </span>
-              </span>
-            </div>
-          </>
-        )}
+                <span>
+                  Recorded{" "}
+                  <span className="font-medium tabular-nums text-text">
+                    {trend.recorded_days} of {trend.days} days
+                  </span>
+                </span>
+              </div>
+            </>
+          )}
+        </div>
+        <div className="mt-5">
+          <Tabs
+            options={TREND_OPTIONS}
+            value={trendDays}
+            onChange={setTrendDays}
+            ariaLabel="Trend period"
+            idPrefix="mood-trend"
+            panelId="mood-trend-panel"
+          />
+        </div>
       </Card>
 
       {/* Streaks and consistency */}

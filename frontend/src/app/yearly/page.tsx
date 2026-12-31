@@ -147,7 +147,7 @@ export default function YearlyPage() {
               </span>
               <span className="text-muted">{Math.round((stats.recorded_days / stats.total_days) * 100)}% of the year</span>
             </div>
-            <div className="rounded-[12px] border border-hairline bg-bg/50 p-4 sm:p-6">
+            <div className="glass-inset mx-auto w-full max-w-[640px] rounded-[12px] border border-hairline p-4 sm:p-6">
               <YearGrid data={data} today={today} selectedDate={selected} onSelectDate={selectDate} />
             </div>
             <div className="mt-6 border-t border-hairline pt-5">

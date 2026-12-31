@@ -58,22 +58,22 @@ function buildYear(year: number, overrides: Record<string, Partial<CalendarDay>>
   };
 }
 
-describe("YearGrid (continuous Year in Pixels)", () => {
-  it("renders every day of the year in one continuous grid, in date order", () => {
+describe("YearGrid (month-column Year in Pixels)", () => {
+  it("renders every valid date under its month and day number", () => {
     const { container, rerender } = render(<YearGrid data={buildYear(2026)} onSelectDate={() => undefined} />);
     const buttons2026 = Array.from(container.querySelectorAll<HTMLElement>("button[data-date]"));
     expect(buttons2026).toHaveLength(365);
     expect(buttons2026[0]).toHaveAttribute("data-date", "2026-01-01");
     expect(buttons2026[364]).toHaveAttribute("data-date", "2026-12-31");
 
-    // One grid (not 12 separate month charts), week columns with 7 weekday rows.
+    // The year is grouped into twelve month columns and day-of-month rows.
     const grids = container.querySelectorAll("[role=group]");
     expect(grids).toHaveLength(1);
     const grid = grids[0] as HTMLElement;
-    expect(grid.style.gridAutoFlow).toBe("column");
-    expect(grid.style.gridTemplateRows).toContain("repeat(7");
-    // 2026 starts on Thursday: 3 blanks + 365 days = 368 slots = 53 weeks x 7 rows.
-    expect(grid.children).toHaveLength(53 * 7);
+    expect(grid.children).toHaveLength(31);
+    expect(grid.querySelector('[data-date="2026-01-01"]')).toHaveAttribute("data-month", "1");
+    expect(grid.querySelector('[data-date="2026-12-31"]')).toHaveAttribute("data-day", "31");
+    expect(buttons2026[0]).toHaveAttribute("data-weekday", "4");
     expect(buttons2026[0]).toHaveAttribute("aria-label", expect.stringContaining("1 January 2026"));
 
     rerender(<YearGrid data={buildYear(2024)} onSelectDate={() => undefined} />);
@@ -81,20 +81,18 @@ describe("YearGrid (continuous Year in Pixels)", () => {
     expect(buttons2024).toHaveLength(366);
     expect(container.querySelector('button[data-date="2024-02-29"]')).not.toBeNull();
     expect(container.querySelector('button[data-date="2024-12-31"]')).not.toBeNull();
-    expect((grids[0] as HTMLElement).children).toHaveLength(53 * 7);
+    expect((grids[0] as HTMLElement).children).toHaveLength(31);
+    expect(container.querySelector('button[data-date="2024-01-01"]')).toHaveAttribute("data-weekday", "1");
   });
 
-  it("labels the months once along the top and the weekdays on the left", () => {
+  it("labels all month columns", () => {
     render(<YearGrid data={buildYear(2026)} onSelectDate={() => undefined} />);
     for (const name of MONTH_NAMES) {
-      expect(screen.getByText(name)).toBeInTheDocument();
+      expect(screen.getByText(name.slice(0, 3))).toBeInTheDocument();
     }
-    expect(screen.getByText("Mon")).toBeInTheDocument();
-    expect(screen.getByText("Wed")).toBeInTheDocument();
-    expect(screen.getByText("Fri")).toBeInTheDocument();
   });
 
-  it("uses the mood colour for recorded days and neutral gray for missing days", () => {
+  it("uses the mood colour for recorded days and a neutral blue-gray for missing days", () => {
     const data = buildYear(2026, {
       "2026-12-30": {
         has_entry: true,
@@ -108,12 +106,14 @@ describe("YearGrid (continuous Year in Pixels)", () => {
     const { container } = render(<YearGrid data={data} onSelectDate={() => undefined} />);
 
     const recorded = container.querySelector('button[data-date="2026-12-30"]') as HTMLElement;
-    expect(recorded).toHaveStyle({ backgroundColor: "#2EAD59" });
-    expect(recorded).toHaveAccessibleName("Wednesday, 30 December 2026, mood 9 Excellent, has notes");
+    expect(recorded.querySelector("[data-year-pixel]")).toHaveStyle({ backgroundColor: "#2EAD59" });
+    expect(recorded).toHaveAccessibleName("Wednesday, 30 December 2026, mood 9, Excellent, has notes");
+    fireEvent.mouseEnter(recorded);
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Mood 9");
 
     const empty = container.querySelector('button[data-date="2026-12-29"]') as HTMLElement;
-    expect(empty).toHaveAccessibleName("Tuesday, 29 December 2026, no entry");
-    expect(empty.style.backgroundColor).toBe("var(--empty-cell)");
+    expect(empty).toHaveAccessibleName("Tuesday, 29 December 2026, no mood entry");
+    expect(empty.querySelector<HTMLElement>("[data-year-pixel]")?.style.backgroundColor).toBe("var(--empty-cell)");
   });
 
   it("shows date, mood score, label and note availability in the readout, and opens the day on click", () => {
@@ -134,27 +134,26 @@ describe("YearGrid (continuous Year in Pixels)", () => {
     fireEvent.mouseEnter(day);
     const readout = screen.getByRole("status");
     expect(readout).toHaveTextContent("Monday, 15 June 2026");
-    expect(readout).toHaveTextContent("Good, 7 of 10");
-    expect(readout).toHaveTextContent("No notes");
+    expect(readout).toHaveTextContent("Mood 7, Good");
     expect(readout).not.toHaveTextContent("Has notes");
 
     fireEvent.click(day);
     expect(onSelect).toHaveBeenCalledWith("2026-06-15");
   });
 
-  it("lifts the cells near the pointer and leaves far days still", () => {
+  it("highlights the active day and leaves other dates still", () => {
     const data = buildYear(2026, {
       "2026-06-15": { has_entry: true, mood_score: 7, mood_label: "Good", mood_color: "#9CCC65" },
     });
     const { container } = render(<YearGrid data={data} onSelectDate={() => undefined} />);
     const day = container.querySelector('button[data-date="2026-06-15"]') as HTMLElement;
-    const neighbour = container.querySelector('button[data-date="2026-06-16"]') as HTMLElement;
-    const far = container.querySelector('button[data-date="2026-01-01"]') as HTMLElement;
+    const other = container.querySelector('button[data-date="2026-06-16"]') as HTMLElement;
+    const farDate = container.querySelector('button[data-date="2026-07-20"]') as HTMLElement;
 
     fireEvent.mouseEnter(day);
-    expect(day.style.transform).toMatch(/translateY/);
-    expect(neighbour.style.transform).toMatch(/translateY/);
-    expect(far.style.transform).toBe("");
+    expect(day.querySelector<HTMLElement>("[data-year-pixel]")?.style.transform).toBe("scale(1.7) translateY(-2px)");
+    expect(other.querySelector<HTMLElement>("[data-year-pixel]")?.style.transform).toBe("scale(1.25) translateY(-0.8px)");
+    expect(farDate.querySelector<HTMLElement>("[data-year-pixel]")?.style.transform).toBe("");
   });
 
   it("updates the readout when a missing day receives keyboard focus", () => {
@@ -174,8 +173,8 @@ describe("YearGrid (continuous Year in Pixels)", () => {
     );
     const today = container.querySelector('button[data-date="2026-12-30"]') as HTMLElement;
     const selected = container.querySelector('button[data-date="2026-12-05"]') as HTMLElement;
-    expect(today.className).toContain("ring-text");
-    expect(selected.className).toContain("ring-accent");
+    expect(today.querySelector("[data-year-pixel]")?.className).toContain("ring-text");
+    expect(selected.querySelector("[data-year-pixel]")?.className).toContain("ring-accent");
     expect(selected).toHaveAttribute("aria-pressed", "true");
   });
 });

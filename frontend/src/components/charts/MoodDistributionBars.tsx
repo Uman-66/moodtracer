@@ -14,7 +14,7 @@ export function MoodDistributionBars({ levels, dense = false }: { levels: Distri
           <span className="w-28 shrink-0 truncate text-text-2 sm:w-32">
             <span className="font-mono font-medium tabular-nums text-text">{level.score}</span> {level.label}
           </span>
-          <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-[1px] bg-white/[0.06]">
+          <span className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-[1px] bg-surface-3">
             <span
               className="block h-full"
               style={{ width: `${(level.count / max) * 100}%`, backgroundColor: level.color }}

@@ -63,14 +63,11 @@ def test_entry_tag_relationships_and_filters(client):
     by_id = client.get(f"/api/entries?tag_id={work['id']}").json()
     assert by_id["total"] == 1 and by_id["items"][0]["entry_date"] == "2026-12-01"
 
-    # Update replaces the whole tag set.
-    replaced = client.put(f"/api/entries/{entry['id']}", json={"tag_ids": [health["id"]]}).json()
-    assert [t["name"] for t in replaced["tags"]] == ["Health"]
-    cleared = client.put(f"/api/entries/{entry['id']}", json={"tag_ids": []}).json()
-    assert cleared["tags"] == []
-    # Omitting tag_ids leaves tags unchanged.
-    kept = client.put(f"/api/entries/{entry['id']}", json={"mood_score": 8}).json()
-    assert kept["tags"] == []
+    assert client.put(f"/api/entries/{entry['id']}", json={"tag_ids": [health["id"]]}).status_code == 409
+    assert client.get(f"/api/entries/{entry['id']}").json()["tags"] == entry["tags"]
+    assert client.put(f"/api/tags/{work['id']}", json={"name": "Work renamed"}).status_code == 409
+    assert client.delete(f"/api/tags/{work['id']}").status_code == 409
+    assert client.get("/api/entries?tag=work").json()["total"] == 1
 
 
 def test_unknown_tag_id_rejected(client):
@@ -83,23 +80,23 @@ def test_unknown_tag_id_rejected(client):
     assert client.get("/api/entries").json()["total"] == 0
 
 
-def test_deleting_tag_keeps_entry_and_removes_link(client):
+def test_deleting_tag_used_by_saved_entry_is_rejected(client):
     tag = _tag(client, "Travel")
     entry = client.post(
         "/api/entries", json={"entry_date": "2026-12-04", "mood_score": 9, "tag_ids": [tag["id"]]}
     ).json()
-    assert client.delete(f"/api/tags/{tag['id']}").status_code == 204
+    assert client.delete(f"/api/tags/{tag['id']}").status_code == 409
 
     kept = client.get(f"/api/entries/{entry['id']}").json()
     assert kept["mood_score"] == 9
-    assert kept["tags"] == []
+    assert kept["tags"][0]["name"] == "Travel"
 
 
-def test_deleting_entry_keeps_tag(client):
+def test_deleting_saved_entry_is_rejected_and_keeps_tag_relationship(client):
     tag = _tag(client, "Friends")
     entry = client.post(
         "/api/entries", json={"entry_date": "2026-12-05", "mood_score": 8, "tag_ids": [tag["id"]]}
     ).json()
-    assert client.delete(f"/api/entries/{entry['id']}").status_code == 204
+    assert client.delete(f"/api/entries/{entry['id']}").status_code == 409
     tags = client.get("/api/tags").json()
-    assert len(tags) == 1 and tags[0]["entry_count"] == 0
+    assert len(tags) == 1 and tags[0]["entry_count"] == 1

@@ -1,5 +1,7 @@
 import json
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -40,11 +42,11 @@ def import_preview(backup: BackupFile, db: Session = Depends(get_db)):
 @router.post("/import", response_model=ImportResult)
 def import_data(
     backup: BackupFile,
-    on_conflict: str = Query(default="skip", pattern="^(skip|overwrite)$"),
+    on_conflict: Literal["skip"] = Query(default="skip"),
     db: Session = Depends(get_db),
 ):
     try:
-        result = run_import(db, backup, on_conflict)
+        result = run_import(db, backup)
         db.commit()
     except IntegrityError:
         db.rollback()

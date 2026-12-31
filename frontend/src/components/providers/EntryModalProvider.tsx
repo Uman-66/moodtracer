@@ -9,7 +9,6 @@ import { useToast } from "./ToastProvider";
 interface EntryModalContextValue {
   openCreate: (date: string) => void;
   openForDate: (date: string) => Promise<void>;
-  openEdit: (entry: Entry) => void;
   openView: (entry: Entry) => void;
   close: () => void;
 }
@@ -26,18 +25,13 @@ export function EntryModalProvider({ children }: { children: ReactNode }) {
     setState({ mode: "create", date });
   }, []);
 
-  const openEdit = useCallback((entry: Entry) => {
-    requestId.current += 1;
-    setState({ mode: "edit", entry });
-  }, []);
-
   const openView = useCallback((entry: Entry) => {
     requestId.current += 1;
     setState({ mode: "view", entry });
   }, []);
 
   /**
-   * Calendar click: an existing day opens its details (with an Edit button);
+   * Calendar click: an existing day opens its permanent record;
    * an empty day opens a new check-in form.
    */
   const openForDate = useCallback(
@@ -63,14 +57,14 @@ export function EntryModalProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<EntryModalContextValue>(
-    () => ({ openCreate, openForDate, openEdit, openView, close }),
-    [openCreate, openForDate, openEdit, openView, close],
+    () => ({ openCreate, openForDate, openView, close }),
+    [openCreate, openForDate, openView, close],
   );
 
   return (
     <EntryModalContext.Provider value={value}>
       {children}
-      {state ? <EntryDialog state={state} onClose={close} onSwitchToEdit={openEdit} /> : null}
+      {state ? <EntryDialog state={state} onClose={close} onShowExisting={openView} /> : null}
     </EntryModalContext.Provider>
   );
 }

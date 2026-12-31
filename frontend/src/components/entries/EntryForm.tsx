@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
-import { formatLong } from "@/lib/dates";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { EntryPayload, MoodScore, Tag, TagWithCount } from "@/lib/types";
 import { fieldClass } from "@/lib/ui";
 import { MoodSelector } from "@/components/mood/MoodSelector";
@@ -20,14 +19,11 @@ interface EntryFormProps {
   initial: EntryFormValues;
   tags: TagWithCount[];
   saving?: boolean;
-  submitLabel?: string;
   cancelLabel?: string;
-  lockDate?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
   onCreateTag: (name: string) => Promise<Tag>;
   onSubmit: (payload: EntryPayload) => void;
   onCancel: () => void;
-  extraActions?: ReactNode;
 }
 
 export const inputClass = fieldClass;
@@ -38,14 +34,11 @@ export function EntryForm({
   initial,
   tags,
   saving = false,
-  submitLabel = "Save entry",
   cancelLabel = "Cancel",
-  lockDate = false,
   onDirtyChange,
   onCreateTag,
   onSubmit,
   onCancel,
-  extraActions,
 }: EntryFormProps) {
   const [entryDate, setEntryDate] = useState(initial.entry_date);
   const [moodScore, setMoodScore] = useState<MoodScore | null>(initial.mood_score);
@@ -62,13 +55,13 @@ export function EntryForm({
 
   const dirty = useMemo(() => {
     if (moodScore !== initial.mood_score) return true;
-    if (!lockDate && entryDate !== initial.entry_date) return true;
+    if (entryDate !== initial.entry_date) return true;
     if (title !== initial.title) return true;
     if (notes !== initial.notes) return true;
     if (tagIds.length !== initial.tag_ids.length) return true;
     const before = new Set(initial.tag_ids);
     return tagIds.some((id) => !before.has(id));
-  }, [entryDate, initial, lockDate, moodScore, notes, tagIds, title]);
+  }, [entryDate, initial, moodScore, notes, tagIds, title]);
 
   useEffect(() => {
     onDirtyChange?.(dirty);
@@ -99,30 +92,21 @@ export function EntryForm({
 
   return (
     <form id="entry-form" onSubmit={handleSubmit} className="space-y-4" noValidate>
-      {lockDate ? (
-        <div>
-          <p className={labelClass}>Date</p>
-          <div className="flex h-10 max-w-64 items-center rounded-[10px] border border-hairline bg-bg/50 px-3.5 font-mono text-[11.5px] text-text-2">
-            <span className="truncate">{formatLong(entryDate)}</span>
-          </div>
-        </div>
-      ) : (
-        <div>
-          <label htmlFor="entry-date" className={labelClass}>
-            Date
-          </label>
-          <input
-            id="entry-date"
-            type="date"
-            value={entryDate}
-            min="1900-01-01"
-            max="2200-12-31"
-            required
-            onChange={(event) => setEntryDate(event.target.value)}
-            className={`${inputClass} max-w-56`}
-          />
-        </div>
-      )}
+      <div>
+        <label htmlFor="entry-date" className={labelClass}>
+          Date
+        </label>
+        <input
+          id="entry-date"
+          type="date"
+          value={entryDate}
+          min="1900-01-01"
+          max="2200-12-31"
+          required
+          onChange={(event) => setEntryDate(event.target.value)}
+          className={`${inputClass} max-w-56`}
+        />
+      </div>
 
       <fieldset>
         <legend className={`${labelClass} mb-2`}>
@@ -168,12 +152,11 @@ export function EntryForm({
       </div>
 
       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline pt-3">
-        {extraActions ? <div className="mr-auto">{extraActions}</div> : null}
         <Button variant="secondary" onClick={onCancel} disabled={saving}>
           {cancelLabel}
         </Button>
         <Button type="submit" loading={saving} disabled={!moodScore || !entryDate}>
-          {submitLabel}
+          Save permanently
         </Button>
       </div>
       {!moodScore ? <p className="text-right text-xs text-muted">Choose a mood score to save this entry.</p> : null}

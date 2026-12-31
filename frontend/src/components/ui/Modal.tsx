@@ -29,7 +29,7 @@ export function Modal({ title, subtitle, onClose, children, footer, wide = false
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0b0d1f]/60 p-0 backdrop-blur-sm sm:items-center sm:p-5"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#08121b]/80 p-0 backdrop-blur-sm sm:items-center sm:p-5"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -53,7 +53,7 @@ export function Modal({ title, subtitle, onClose, children, footer, wide = false
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="-mr-1.5 rounded-[8px] p-2 text-muted transition-colors hover:bg-white/[0.05] hover:text-text"
+            className="-mr-1.5 rounded-[8px] p-2 text-muted transition-colors hover-surface hover:text-text"
           >
             <X size={18} aria-hidden="true" />
           </button>

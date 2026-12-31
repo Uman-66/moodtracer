@@ -111,29 +111,6 @@ class EntryCreate(BaseModel):
         return list(dict.fromkeys(value))
 
 
-class EntryUpdate(BaseModel):
-    entry_date: date | None = None
-    mood_score: MoodScore | None = None
-    title: str | None = Field(default=None, max_length=MAX_TITLE)
-    notes: str | None = Field(default=None, max_length=MAX_NOTES)
-    tag_ids: list[uuid.UUID] | None = None
-
-    @field_validator("title")
-    @classmethod
-    def _title(cls, value: str | None) -> str | None:
-        return _clean_text(value, MAX_TITLE)
-
-    @field_validator("notes")
-    @classmethod
-    def _notes(cls, value: str | None) -> str | None:
-        return _clean_text(value, MAX_NOTES)
-
-    @field_validator("tag_ids")
-    @classmethod
-    def _tag_ids(cls, value: list[uuid.UUID] | None) -> list[uuid.UUID] | None:
-        return list(dict.fromkeys(value)) if value is not None else None
-
-
 class EntryOut(BaseModel):
     id: uuid.UUID
     entry_date: date
@@ -244,7 +221,7 @@ class ImportPreview(BaseModel):
 
 
 class ImportResult(BaseModel):
-    mode: Literal["skip", "overwrite"]
+    mode: Literal["skip"]
     created_entries: int
     updated_entries: int
     skipped_entries: int

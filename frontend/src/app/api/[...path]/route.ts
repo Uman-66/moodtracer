@@ -32,7 +32,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
   try {
     upstream = await fetch(target, init);
   } catch {
-    return Response.json({ detail: "The mood service is unavailable right now. Try again soon." }, { status: 502 });
+    return Response.json({ detail: "The Moodtracer API is unavailable right now. Try again soon." }, { status: 502 });
   }
 
   const responseHeaders = new Headers();

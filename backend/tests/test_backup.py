@@ -107,36 +107,33 @@ def test_import_preview_and_skip(client):
     assert client.get("/api/entries").json()["total"] == 2
 
 
-def test_import_overwrite_only_when_requested(client):
+def test_import_cannot_overwrite_permanent_entries(client):
     client.post("/api/entries", json={"entry_date": "2026-12-01", "mood_score": 2, "title": "Original"})
     backup = {
         "version": 1,
         "tags": [{"name": "Health"}],
         "entries": [{"entry_date": "2026-12-01", "mood_score": 9, "title": "Updated", "notes": "n", "tags": ["Health"]}],
     }
-    result = client.post("/api/import?on_conflict=overwrite", json=backup).json()
-    assert result["updated_entries"] == 1 and result["created_entries"] == 0
+    assert client.post("/api/import?on_conflict=overwrite", json=backup).status_code == 422
+    result = client.post("/api/import", json=backup).json()
+    assert result["updated_entries"] == 0 and result["created_entries"] == 0
+    assert result["skipped_entries"] == 1
     entry = client.get("/api/entries/date/2026-12-01").json()
-    assert entry["mood_score"] == 9 and entry["title"] == "Updated"
-    assert [t["name"] for t in entry["tags"]] == ["Health"]
+    assert entry["mood_score"] == 2 and entry["title"] == "Original"
+    assert entry["tags"] == []
     assert client.get("/api/entries").json()["total"] == 1
     assert client.post("/api/import?on_conflict=merge", json=backup).status_code == 422
 
 
-def test_round_trip_export_then_import_into_empty_database(client):
+def test_reimporting_backup_skips_permanent_existing_entries(client):
     _seed(client)
     exported = json.loads(client.get("/api/export?format=json").text)
 
-    # Wipe by deleting entries and tags through the API, then re-import the backup.
-    for entry in client.get("/api/entries").json()["items"]:
-        assert client.delete(f"/api/entries/{entry['id']}").status_code == 204
-    for tag in client.get("/api/tags").json():
-        assert client.delete(f"/api/tags/{tag['id']}").status_code == 204
-    assert client.get("/api/entries").json()["total"] == 0
-
     result = client.post("/api/import", json=exported).json()
-    assert result["created_entries"] == 2
-    assert result["created_tags"] == 2
+    assert result["created_entries"] == 0
+    assert result["skipped_entries"] == 2
+    assert result["updated_entries"] == 0
+    assert result["created_tags"] == 0
     restored = client.get("/api/entries?order=asc").json()["items"]
     assert restored[0]["mood_score"] == 8 and restored[0]["notes"] == "Line one\nLine two, with comma"
     assert sorted(t["name"] for t in restored[0]["tags"]) == ["Family", "Work"]

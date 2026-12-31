@@ -1,7 +1,9 @@
 export type MoodScore = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+export type ProductivityScore = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
 export type WeekStart = "monday" | "sunday";
 export type DefaultView = "daily" | "weekly" | "monthly" | "yearly";
+export type AppearanceMode = "dark" | "light";
 
 export interface Tag {
   id: string;
@@ -40,6 +42,23 @@ export interface EntryPayload {
   title: string | null;
   notes: string | null;
   tag_ids: string[];
+}
+
+export interface ProductivityEntry {
+  id: string;
+  entry_date: string;
+  score: ProductivityScore;
+  title: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProductivityEntryList {
+  items: ProductivityEntry[];
+  total: number;
+  limit: number;
+  offset: number;
 }
 
 export interface DaySummary {
@@ -229,7 +248,7 @@ export interface ImportPreview {
 }
 
 export interface ImportResult {
-  mode: "skip" | "overwrite";
+  mode: "skip";
   created_entries: number;
   updated_entries: number;
   skipped_entries: number;

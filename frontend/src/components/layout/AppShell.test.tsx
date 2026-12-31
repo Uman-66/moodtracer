@@ -28,7 +28,7 @@ function renderShell() {
 }
 
 describe("AppShell navigation", () => {
-  it("shows all eight navigation items and marks the current page", () => {
+  it("shows all navigation items and marks the current page", () => {
     renderShell();
     const navs = screen.getAllByRole("navigation", { name: "Main navigation" });
     expect(navs.length).toBeGreaterThanOrEqual(1);
@@ -38,18 +38,27 @@ describe("AppShell navigation", () => {
     expect(screen.getByRole("heading", { name: "Page content" })).toBeInTheDocument();
   });
 
-  it("opens and closes the mobile navigation drawer", async () => {
+  it("uses bottom navigation and opens additional sections from More", async () => {
     const user = userEvent.setup();
     renderShell();
-    const openButton = screen.getByRole("button", { name: "Open navigation" });
-    expect(openButton).toHaveAttribute("aria-expanded", "false");
+    const bottomNav = screen.getByRole("navigation", { name: "Bottom navigation" });
+    expect(within(bottomNav).getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
+    expect(within(bottomNav).getByRole("link", { name: "Productivity" })).toHaveAttribute("href", "/productivity");
+    expect(within(bottomNav).getByRole("link", { name: "Year" })).toHaveAttribute("href", "/yearly");
+    expect(within(bottomNav).getByRole("link", { name: "Journal" })).toHaveAttribute("href", "/journal");
+    expect(screen.queryByRole("button", { name: "Open navigation" })).not.toBeInTheDocument();
 
-    await user.click(openButton);
-    expect(openButton).toHaveAttribute("aria-expanded", "true");
-    const drawer = screen.getByRole("dialog", { name: "Navigation" });
-    expect(within(drawer).getAllByRole("link")).toHaveLength(8);
+    const moreButton = within(bottomNav).getByRole("button", { name: "More sections" });
+    expect(moreButton).toHaveAttribute("aria-expanded", "false");
+    await user.click(moreButton);
+    expect(moreButton).toHaveAttribute("aria-expanded", "true");
 
-    await user.click(within(drawer).getByRole("button", { name: "Close navigation" }));
-    expect(screen.queryByRole("dialog", { name: "Navigation" })).not.toBeInTheDocument();
+    const dialog = screen.getByRole("dialog", { name: "More sections" });
+    const extraLinks = within(dialog).getAllByRole("link");
+    expect(extraLinks).toHaveLength(NAV_ITEMS.length - 4);
+    expect(within(dialog).getByRole("link", { name: "Insights" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "More sections" })).not.toBeInTheDocument();
   });
 });

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import type { BackupFile, DefaultView, ImportPreview, WeekStart } from "@/lib/types";
+import type { AppearanceMode, BackupFile, DefaultView, ImportPreview, WeekStart } from "@/lib/types";
 
 const VIEW_OPTIONS: { value: DefaultView; label: string }[] = [
   { value: "daily", label: "Daily" },
@@ -24,20 +24,24 @@ const WEEK_OPTIONS: { value: WeekStart; label: string }[] = [
   { value: "sunday", label: "Sunday" },
 ];
 
+const APPEARANCE_OPTIONS: { value: AppearanceMode; label: string }[] = [
+  { value: "dark", label: "Dark" },
+  { value: "light", label: "Light" },
+];
+
 interface PendingImport {
   fileName: string;
   backup: BackupFile;
   preview: ImportPreview;
-  mode: "skip" | "overwrite";
 }
 
 const linkButtonClass =
-  "inline-flex h-9 items-center justify-center rounded-[10px] border border-hairline px-3.5 text-[13px] font-medium text-text transition-colors duration-150 hover:border-border-strong hover:bg-white/[0.045]";
+  "inline-flex h-9 items-center justify-center rounded-[10px] border border-hairline px-3.5 text-[13px] font-medium text-text transition-colors duration-150 hover:border-border-strong hover-surface";
 
 const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 
 export default function SettingsPage() {
-  const { defaultView, setDefaultView, weekStart, setWeekStart } = useSettings();
+  const { defaultView, setDefaultView, weekStart, setWeekStart, appearance, setAppearance } = useSettings();
   const { toast } = useToast();
   const refresh = useRefreshData();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -65,7 +69,7 @@ export default function SettingsPage() {
     }
     try {
       const preview = await api.previewImport(parsed as BackupFile);
-      setPending({ fileName: file.name, backup: parsed as BackupFile, preview, mode: "skip" });
+      setPending({ fileName: file.name, backup: parsed as BackupFile, preview });
     } catch (error) {
       toast(errorMessage(error), "error");
     }
@@ -75,10 +79,8 @@ export default function SettingsPage() {
     if (!pending) return;
     setImporting(true);
     try {
-      const result = await api.importBackup(pending.backup, pending.mode);
-      toast(
-        `Import complete: ${result.created_entries} new, ${result.updated_entries} updated, ${result.skipped_entries} skipped.`,
-      );
+      const result = await api.importBackup(pending.backup);
+      toast(`Import complete: ${result.created_entries} added, ${result.skipped_entries} already-saved dates skipped.`);
       setPending(null);
       refresh();
     } catch (error) {
@@ -118,10 +120,15 @@ export default function SettingsPage() {
               <div>
                 <p className="text-[13px] font-medium text-text">Appearance</p>
                 <p className="mt-1 text-xs leading-relaxed text-text-2">
-                  One dark theme, so your mood colours stay the focus.
+                  Choose frosted blue glass or a deeper midnight finish.
                 </p>
               </div>
-              <span className="text-[13px] text-text-2">Dark only</span>
+              <SegmentedControl
+                options={APPEARANCE_OPTIONS}
+                value={appearance}
+                onChange={setAppearance}
+                ariaLabel="Appearance theme"
+              />
             </div>
           </div>
         </Card>
@@ -132,7 +139,7 @@ export default function SettingsPage() {
             <div>
               <h3 className="text-[13px] font-medium text-text">Export</h3>
               <p className="mb-4 mt-1.5 text-xs leading-relaxed text-text-2">
-                JSON includes entries, tags and their links, and can be imported again. CSV is for spreadsheets only.
+                JSON includes entries, tags and their links. Existing dates are always kept unchanged during import.
               </p>
               <div className="flex flex-wrap gap-2">
                 <a href={api.exportUrl("json")} download className={linkButtonClass}>
@@ -147,8 +154,8 @@ export default function SettingsPage() {
             <div className="border-t border-hairline pt-6">
               <h3 className="text-[13px] font-medium text-text">Import backup</h3>
               <p className="mb-4 mt-1.5 text-xs leading-relaxed text-text-2">
-                Choose a Moodtracer JSON backup. You see what will change before anything is saved, and existing
-                entries stay as they are unless you choose to replace them.
+                Choose a Moodtracer JSON backup. You see what will be added first; entries already saved for a date
+                are permanent and are always kept unchanged.
               </p>
               <input
                 ref={fileInputRef}
@@ -185,8 +192,8 @@ export default function SettingsPage() {
                 Cancel
               </Button>
               <Button onClick={() => void handleImport()} loading={importing} disabled={pending.preview.total_entries === 0}>
-                Import {pending.preview.new_entries + (pending.mode === "overwrite" ? pending.preview.existing_entries : 0)}{" "}
-                {pending.preview.new_entries + (pending.mode === "overwrite" ? pending.preview.existing_entries : 0) === 1
+                Import {pending.preview.new_entries}{" "}
+                {pending.preview.new_entries === 1
                   ? "entry"
                   : "entries"}
               </Button>
@@ -222,45 +229,11 @@ export default function SettingsPage() {
               </li>
             </ul>
 
-            {pending.preview.existing_entries > 0 ? (
-              <fieldset className="space-y-2.5">
-                <legend className="mb-2 text-[13px] font-medium text-text">For dates that already exist:</legend>
-                <label className="flex cursor-pointer items-start gap-3 rounded-[12px] border border-hairline p-3.5 transition-colors has-[:checked]:border-accent/60 has-[:checked]:bg-accent-soft">
-                  <input
-                    type="radio"
-                    name="import-mode"
-                    checked={pending.mode === "skip"}
-                    onChange={() => setPending({ ...pending, mode: "skip" })}
-                    className="mt-0.5 accent-[var(--accent)]"
-                  />
-                  <span>
-                    <span className="block text-[13px] font-medium text-text">Keep my existing entries (recommended)</span>
-                    <span className="mt-1 block text-xs leading-relaxed text-text-2">
-                      {pending.preview.existing_entries} existing{" "}
-                      {pending.preview.existing_entries === 1 ? "entry is" : "entries are"} left untouched and skipped.
-                    </span>
-                  </span>
-                </label>
-                <label className="flex cursor-pointer items-start gap-3 rounded-[12px] border border-hairline p-3.5 transition-colors has-[:checked]:border-danger/60 has-[:checked]:bg-danger-soft">
-                  <input
-                    type="radio"
-                    name="import-mode"
-                    checked={pending.mode === "overwrite"}
-                    onChange={() => setPending({ ...pending, mode: "overwrite" })}
-                    className="mt-0.5 accent-[var(--danger)]"
-                  />
-                  <span>
-                    <span className="block text-[13px] font-medium text-text">Replace my existing entries with the backup</span>
-                    <span className="mt-1 block text-xs leading-relaxed text-text-2">
-                      The mood, title, notes and tags of {pending.preview.existing_entries} existing{" "}
-                      {pending.preview.existing_entries === 1 ? "date" : "dates"} will be overwritten by the backup.
-                    </span>
-                  </span>
-                </label>
-              </fieldset>
-            ) : (
-              <p className="text-xs text-muted">No existing dates conflict with this backup.</p>
-            )}
+            <p className="text-xs text-muted">
+              {pending.preview.existing_entries > 0
+                ? `${pending.preview.existing_entries} existing ${pending.preview.existing_entries === 1 ? "date is" : "dates are"} skipped.`
+                : "No existing dates conflict with this backup."}
+            </p>
           </div>
         </Modal>
       ) : null}

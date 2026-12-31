@@ -2,6 +2,7 @@
 
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { DistributionLevel } from "@/lib/types";
+import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 
 interface DistTooltipProps {
   active?: boolean;
@@ -24,6 +25,7 @@ function DistTooltip({ active, payload }: DistTooltipProps) {
 }
 
 export function DistributionChart({ levels, height = 250 }: { levels: DistributionLevel[]; height?: number }) {
+  const prefersReducedMotion = usePrefersReducedMotion();
   return (
     <div
       style={{ width: "100%", height }}
@@ -48,7 +50,13 @@ export function DistributionChart({ levels, height = 250 }: { levels: Distributi
             width={36}
           />
           <Tooltip content={<DistTooltip />} cursor={{ fill: "var(--surface-2)", opacity: 0.4 }} />
-          <Bar dataKey="count" isAnimationActive={false} maxBarSize={20}>
+          <Bar
+            dataKey="count"
+            isAnimationActive={!prefersReducedMotion}
+            animationDuration={500}
+            animationEasing="ease-in-out"
+            maxBarSize={20}
+          >
             {levels.map((level) => (
               <Cell key={level.score} fill={level.color} />
             ))}

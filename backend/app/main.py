@@ -10,8 +10,9 @@ from sqlalchemy import text
 from .config import get_settings
 from .database import engine
 from .errors import AppError
+from .immutability import install_sqlite_immutability_triggers
 from .models import Base
-from .routers import analytics, calendar, data, entries, tags
+from .routers import analytics, calendar, data, entries, productivity, tags
 
 # Only route and status are logged. Journal contents and request bodies are never logged.
 logging.basicConfig(level=logging.INFO)
@@ -27,6 +28,7 @@ async def lifespan(_: FastAPI):
     if settings.is_sqlite:
         # Local development convenience. PostgreSQL (Supabase) uses supabase/migrations SQL.
         Base.metadata.create_all(bind=engine)
+        install_sqlite_immutability_triggers(engine)
     yield
 
 
@@ -66,6 +68,7 @@ def create_app() -> FastAPI:
         return JSONResponse({"detail": "Internal server error"}, status_code=500)
 
     app.include_router(entries.router)
+    app.include_router(productivity.router)
     app.include_router(calendar.router)
     app.include_router(analytics.router)
     app.include_router(tags.router)

@@ -4,6 +4,7 @@ import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YA
 import { formatLong, formatShort } from "@/lib/dates";
 import { getMood } from "@/lib/moods";
 import type { TrendPoint } from "@/lib/types";
+import { usePrefersReducedMotion } from "@/lib/usePrefersReducedMotion";
 
 interface TrendTooltipProps {
   active?: boolean;
@@ -33,6 +34,7 @@ function TrendTooltip({ active, payload }: TrendTooltipProps) {
 
 export function MoodTrendChart({ points, height = 260 }: { points: TrendPoint[]; height?: number }) {
   const data = points.map((point) => ({ ...point, short: formatShort(point.date) }));
+  const prefersReducedMotion = usePrefersReducedMotion();
   return (
     <div style={{ width: "100%", height }} role="img" aria-label="Line chart of mood scores over time">
       <ResponsiveContainer width="100%" height="100%">
@@ -57,13 +59,15 @@ export function MoodTrendChart({ points, height = 260 }: { points: TrendPoint[];
           />
           <Tooltip content={<TrendTooltip />} cursor={{ stroke: "var(--border-strong)", strokeWidth: 1 }} />
           <Line
-            type="linear"
+            type="monotoneX"
             dataKey="mood_score"
             stroke="var(--accent)"
-            strokeWidth={1.8}
+            strokeWidth={2}
             strokeOpacity={0.95}
             connectNulls
-            isAnimationActive={false}
+            isAnimationActive={!prefersReducedMotion}
+            animationDuration={650}
+            animationEasing="ease-in-out"
             dot={(props: { cx?: number; cy?: number; payload?: TrendPoint; index?: number }) => {
               const { cx, cy, payload, index } = props;
               if (cx === undefined || cy === undefined || !payload) return <g key={`dot-${index}`} />;

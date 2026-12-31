@@ -2,6 +2,7 @@ import os
 
 # Force an isolated in-memory database before the app settings are loaded.
 os.environ["DATABASE_URL"] = "sqlite://"
+os.environ["PRODUCTIVITY_DATABASE_URL"] = ""
 os.environ["APP_ACCESS_TOKEN"] = ""
 os.environ["APP_TIMEZONE"] = "UTC"
 

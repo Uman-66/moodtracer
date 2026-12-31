@@ -59,46 +59,19 @@ def test_invalid_date_rejected(client):
     assert response.status_code == 422
 
 
-def test_update_entry(client, add_entry):
+def test_saved_entry_cannot_be_updated_or_moved(client, add_entry):
     entry = add_entry("2026-12-04", 4, title="Old", notes="Old note")
     response = client.put(
         f"/api/entries/{entry['id']}",
-        json={"mood_score": 9, "title": "New", "notes": "New note"},
+        json={"entry_date": "2026-12-05", "mood_score": 9, "title": "New", "notes": "New note"},
     )
-    assert response.status_code == 200
-    body = response.json()
-    assert body["mood_score"] == 9
-    assert body["mood_label"] == "Excellent"
-    assert body["mood_color"] == "#2EAD59"
-    assert body["title"] == "New"
-    assert body["notes"] == "New note"
-    assert body["entry_date"] == "2026-12-04"
-    assert client.get(f"/api/entries/{entry['id']}").json()["mood_score"] == 9
-
-
-def test_update_can_clear_fields_and_move_date(client, add_entry):
-    entry = add_entry("2026-12-05", 6, title="Title", notes="Note")
-    moved = client.put(f"/api/entries/{entry['id']}", json={"entry_date": "2026-12-06", "title": None, "notes": None})
-    assert moved.status_code == 200
-    assert moved.json()["entry_date"] == "2026-12-06"
-    assert moved.json()["title"] is None
-    assert moved.json()["notes"] is None
-    assert client.get("/api/entries/date/2026-12-05").status_code == 404
-
-
-def test_update_date_conflict(client, add_entry):
-    first = add_entry("2026-12-07", 6)
-    add_entry("2026-12-08", 7)
-    response = client.put(f"/api/entries/{first['id']}", json={"entry_date": "2026-12-08"})
     assert response.status_code == 409
-    assert client.get("/api/entries/date/2026-12-07").json()["mood_score"] == 6
-
-
-def test_update_rejects_null_date_or_score(client, add_entry):
-    entry = add_entry("2026-12-10", 5)
-    assert client.put(f"/api/entries/{entry['id']}", json={"entry_date": None}).status_code == 400
-    assert client.put(f"/api/entries/{entry['id']}", json={"mood_score": None}).status_code == 400
-    assert client.get("/api/entries/date/2026-12-10").json()["mood_score"] == 5
+    original = client.get(f"/api/entries/{entry['id']}").json()
+    assert original["entry_date"] == "2026-12-04"
+    assert original["mood_score"] == 4
+    assert original["title"] == "Old"
+    assert original["notes"] == "Old note"
+    assert client.get("/api/entries/date/2026-12-05").status_code == 404
 
 
 def test_update_missing_entry_404(client):
@@ -107,13 +80,12 @@ def test_update_missing_entry_404(client):
     assert client.put("/api/entries/not-a-uuid", json={"mood_score": 5}).status_code == 422
 
 
-def test_delete_entry(client, add_entry):
+def test_saved_entry_cannot_be_deleted(client, add_entry):
     entry = add_entry("2026-12-09", 3)
     response = client.delete(f"/api/entries/{entry['id']}")
-    assert response.status_code == 204
-    assert client.get(f"/api/entries/{entry['id']}").status_code == 404
-    assert client.delete(f"/api/entries/{entry['id']}").status_code == 404
-    assert client.get("/api/entries").json()["total"] == 0
+    assert response.status_code == 409
+    assert client.get(f"/api/entries/{entry['id']}").json()["mood_score"] == 3
+    assert client.get("/api/entries").json()["total"] == 1
 
 
 def test_list_filters_and_pagination(client, add_entry):
@@ -164,34 +136,35 @@ def test_health_and_root(client):
     assert client.get("/").json()["name"] == "Moodtracer API"
 
 
-def test_update_preserves_identity_and_bumps_updated_at(client, add_entry):
-    from datetime import datetime
+def test_database_rejects_direct_entry_updates_and_deletes(client, add_entry):
+    import uuid
 
-    entry = add_entry("2026-12-11", 5, title="Before", notes="Note")
-    tag = client.post("/api/tags", json={"name": "Work"}).json()
+    import pytest
+    from sqlalchemy.exc import IntegrityError
 
-    first = client.put(
-        f"/api/entries/{entry['id']}",
-        json={"mood_score": 10, "title": "After", "notes": None, "tag_ids": [tag["id"]]},
-    )
-    assert first.status_code == 200
-    updated = first.json()
-    assert updated["id"] == entry["id"]
-    assert updated["created_at"] == entry["created_at"]
-    assert datetime.fromisoformat(updated["updated_at"]) > datetime.fromisoformat(entry["updated_at"])
-    assert updated["mood_score"] == 10
-    assert updated["title"] == "After"
-    assert updated["notes"] is None
-    assert [t["id"] for t in updated["tags"]] == [tag["id"]]
+    from app.database import SessionLocal
+    from app.models import DailyEntry
 
-    # A tag-only change must also bump updated_at and must not create a second record.
-    second = client.put(f"/api/entries/{entry['id']}", json={"tag_ids": []})
-    assert second.status_code == 200
-    after_tags = second.json()
-    assert after_tags["id"] == entry["id"]
-    assert after_tags["created_at"] == entry["created_at"]
-    assert datetime.fromisoformat(after_tags["updated_at"]) > datetime.fromisoformat(updated["updated_at"])
-    assert after_tags["tags"] == []
-    assert after_tags["mood_score"] == 10
-    assert after_tags["entry_date"] == "2026-12-11"
-    assert client.get("/api/entries").json()["total"] == 1
+    entry = add_entry("2026-12-11", 5, title="Permanent", notes="Keep this")
+    db = SessionLocal()
+    try:
+        entry_id = uuid.UUID(entry["id"])
+        saved = db.get(DailyEntry, entry_id)
+        saved.mood_score = 10
+        with pytest.raises(IntegrityError):
+            db.commit()
+        db.rollback()
+
+        saved = db.get(DailyEntry, entry_id)
+        db.delete(saved)
+        with pytest.raises(IntegrityError):
+            db.commit()
+        db.rollback()
+    finally:
+        db.close()
+
+    unchanged = client.get(f"/api/entries/{entry['id']}").json()
+    assert unchanged["mood_score"] == 5
+    assert unchanged["title"] == "Permanent"
+    assert unchanged["notes"] == "Keep this"
+    assert unchanged["entry_date"] == "2026-12-11"

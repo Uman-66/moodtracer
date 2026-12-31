@@ -20,3 +20,8 @@ class ConflictError(AppError):
 class BadRequestError(AppError):
     def __init__(self, detail: str = "Invalid request"):
         super().__init__(400, detail)
+
+
+class ServiceUnavailableError(AppError):
+    def __init__(self, detail: str = "Service unavailable"):
+        super().__init__(503, detail)

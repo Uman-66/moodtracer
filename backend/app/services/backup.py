@@ -1,4 +1,4 @@
-"""Export and import of personal data. Import never overwrites unless the caller asks."""
+"""Export and import personal data without changing records already saved."""
 
 import csv
 import io
@@ -7,7 +7,6 @@ from datetime import datetime, timezone
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from ..errors import BadRequestError
 from ..models import DailyEntry, Tag
 from ..moods import MOOD_BY_SCORE
 from ..schemas import BackupFile, ImportPreview, ImportResult
@@ -85,10 +84,7 @@ def preview_import(session: Session, backup: BackupFile) -> ImportPreview:
     )
 
 
-def run_import(session: Session, backup: BackupFile, mode: str) -> ImportResult:
-    if mode not in ("skip", "overwrite"):
-        raise BadRequestError("'on_conflict' must be 'skip' or 'overwrite'")
-
+def run_import(session: Session, backup: BackupFile) -> ImportResult:
     tags_by_key = {name.lower(): tag for name, tag in ((t.name, t) for t in session.scalars(select(Tag)).all())}
     created_tags = 0
     wanted = _collect_tag_names(backup)
@@ -101,20 +97,14 @@ def run_import(session: Session, backup: BackupFile, mode: str) -> ImportResult:
     session.flush()
 
     existing = {entry.entry_date: entry for entry in session.scalars(select(DailyEntry)).all()}
-    created_entries = updated_entries = skipped_entries = 0
+    created_entries = skipped_entries = 0
 
     for item in backup.entries:
         tags = [tags_by_key[name.lower()] for name in item.tags]
         current = existing.get(item.entry_date)
         if current is not None:
-            if mode == "skip":
-                skipped_entries += 1
-                continue
-            current.mood_score = item.mood_score
-            current.title = item.title
-            current.notes = item.notes
-            current.tags = tags
-            updated_entries += 1
+            skipped_entries += 1
+            continue
         else:
             entry = DailyEntry(
                 entry_date=item.entry_date,
@@ -128,9 +118,9 @@ def run_import(session: Session, backup: BackupFile, mode: str) -> ImportResult:
             created_entries += 1
 
     return ImportResult(
-        mode=mode,
+        mode="skip",
         created_entries=created_entries,
-        updated_entries=updated_entries,
+        updated_entries=0,
         skipped_entries=skipped_entries,
         created_tags=created_tags,
     )

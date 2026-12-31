@@ -66,27 +66,26 @@ def test_all_twelve_scenarios(client):
     assert created.status_code == 201
     new_entry = created.json()
     assert new_entry["mood_color"] == "#9CCC65" and new_entry["mood_label"] == "Good"
+    before_total = client.get("/api/entries").json()["total"]
 
-    # 2. Editing an entry (identity kept, updated_at moves forward).
+    # 2. Updating a saved entry is rejected and leaves every field unchanged.
     target = client.get("/api/entries/date/2026-12-31").json()
-    edited = client.put(
+    update = client.put(
         f"/api/entries/{target['id']}",
         json={"mood_score": 8, "title": "Edited synthetic day", "notes": "Edited notes."},
     )
-    assert edited.status_code == 200
-    edited_body = edited.json()
-    assert edited_body["id"] == target["id"]
-    assert edited_body["created_at"] == target["created_at"]
-    assert edited_body["updated_at"] > target["updated_at"]
-    assert edited_body["mood_score"] == 8 and edited_body["title"] == "Edited synthetic day"
+    assert update.status_code == 409
+    unchanged = client.get(f"/api/entries/{target['id']}").json()
+    assert unchanged["mood_score"] == target["mood_score"]
+    assert unchanged["title"] == target["title"]
+    assert unchanged["entry_date"] == target["entry_date"]
 
-    # 3. Deleting an entry.
+    # 3. Deleting a saved entry is rejected.
     victim = client.get("/api/entries/date/2023-05-01").json()
-    assert client.delete(f"/api/entries/{victim['id']}").status_code == 204
-    assert client.get(f"/api/entries/{victim['id']}").status_code == 404
+    assert client.delete(f"/api/entries/{victim['id']}").status_code == 409
+    assert client.get(f"/api/entries/{victim['id']}").status_code == 200
 
     # 4. Duplicate date handling.
-    before_total = client.get("/api/entries").json()["total"]
     duplicate = client.post("/api/entries", json={"entry_date": "2026-12-31", "mood_score": 1})
     assert duplicate.status_code == 409
     assert client.get("/api/entries").json()["total"] == before_total
@@ -117,8 +116,7 @@ def test_all_twelve_scenarios(client):
     assert year_2026["stats"]["recorded_days"] == len([d for d in by_date if d.startswith("2026-")])
 
     # 8. Mood averages (recorded days only; manual check for December 2026).
-    # 2026-12-31 was edited from 9 to 8 in step 2.
-    dec_scores = [8 if d == "2026-12-31" else by_date[d]["mood_score"] for d in sorted(expected_dec)]
+    dec_scores = [by_date[d]["mood_score"] for d in sorted(expected_dec)]
     expected_avg = round(sum(dec_scores) / len(dec_scores), 2)
     summary = client.get("/api/analytics/summary?today=2026-12-31").json()
     assert summary["month_average"] == expected_avg
@@ -137,7 +135,7 @@ def test_all_twelve_scenarios(client):
 
     # 10. Streak calculations (current run 16-31 Dec, with earlier broken streaks).
     all_dates = [date.fromisoformat(d) for d in by_date]
-    # 2026-12-31 was edited, not removed, so the seeded dates still stand.
+    # The permanent historical dates remain unchanged.
     expected_longest = _longest_streak(all_dates)
     assert expected_longest >= 16
     streaks = client.get("/api/analytics/streaks?today=2026-12-31").json()
@@ -163,7 +161,7 @@ def test_all_twelve_scenarios(client):
     assert preview.json()["new_entries"] == 0
     assert client.get("/api/entries").json()["total"] == before_total
 
-    # 12. Data import: skip by default, overwrite only when asked.
+    # 12. Imports may create missing dates but never alter permanent entries.
     extra = {
         "version": 1,
         "tags": [{"name": "Synthetic"}],
@@ -174,10 +172,10 @@ def test_all_twelve_scenarios(client):
     }
     skipped = client.post("/api/import", json=extra).json()
     assert skipped["created_entries"] == 1 and skipped["updated_entries"] == 0 and skipped["skipped_entries"] == 1
-    assert client.get("/api/entries/date/2026-12-31").json()["mood_score"] == 8
+    assert client.get("/api/entries/date/2026-12-31").json()["mood_score"] == target["mood_score"]
     assert client.get("/api/entries/date/2023-06-01").json()["mood_score"] == 5
 
-    overwritten = client.post("/api/import?on_conflict=overwrite", json=extra).json()
-    assert overwritten["updated_entries"] == 2 and overwritten["created_entries"] == 0
-    assert client.get("/api/entries/date/2026-12-31").json()["mood_score"] == 1
+    overwrite = client.post("/api/import?on_conflict=overwrite", json=extra)
+    assert overwrite.status_code == 422
+    assert client.get("/api/entries/date/2026-12-31").json()["mood_score"] == target["mood_score"]
     assert client.get("/api/entries/date/2023-06-01").json()["mood_score"] == 5

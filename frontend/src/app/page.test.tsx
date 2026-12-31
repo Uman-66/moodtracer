@@ -20,8 +20,6 @@ vi.mock("@/lib/api", async (importOriginal) => {
       getYear: vi.fn(),
       getMonth: vi.fn(),
       createEntry: vi.fn(),
-      updateEntry: vi.fn(),
-      deleteEntry: vi.fn(),
       createTag: vi.fn(),
     },
   };
