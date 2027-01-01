@@ -61,7 +61,7 @@ export function useToday(): string | null {
   const [today, setToday] = useState<string | null>(null);
   useEffect(() => {
     setToday(todayISO());
-    const timer = setInterval(() => setToday(todayISO()), 60_000);
+    const timer = setInterval(() => setToday(todayISO()), 300_000);
     return () => clearInterval(timer);
   }, []);
   return today;

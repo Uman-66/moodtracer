@@ -14,6 +14,7 @@ import java.net.URL;
 public class MainActivity extends BridgeActivity {
     private static final String TAG = "MoodtracerBackend";
     private Thread backendThread;
+    private volatile boolean backendRunning = false;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -25,43 +26,82 @@ public class MainActivity extends BridgeActivity {
         File dataDir = getFilesDir();
         System.setProperty("MOODTRACER_DATA_DIR", dataDir.getAbsolutePath());
 
-        // Start uvicorn in a background thread.
-        backendThread = new Thread(() -> {
-            try {
-                Python py = Python.getInstance();
-                py.getModule("main").callAttr("start", dataDir.getAbsolutePath());
-            } catch (Exception e) {
-                Log.e(TAG, "Backend failed to start", e);
-            }
-        }, "moodtracer-backend");
-        backendThread.setDaemon(true);
-        backendThread.start();
+        startBackend(dataDir);
 
-        // Wait for the backend to be ready (up to 15s).
-        long deadline = System.currentTimeMillis() + 15000;
-        while (System.currentTimeMillis() < deadline) {
-            try {
-                HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:8000/health").openConnection();
-                c.setConnectTimeout(1000);
-                c.setReadTimeout(1000);
-                if (c.getResponseCode() == 200) {
-                    Log.i(TAG, "Backend ready");
-                    break;
-                }
-                c.disconnect();
-            } catch (Exception ignored) {
-            }
-            try { Thread.sleep(250); } catch (InterruptedException ignored) { }
+        // Wait for the backend to be ready (up to 8s).
+        long deadline = System.currentTimeMillis() + 8000;
+        while (System.currentTimeMillis() < deadline && !backendReady()) {
+            try { Thread.sleep(200); } catch (InterruptedException ignored) { }
+        }
+        if (backendReady()) {
+            Log.i(TAG, "Backend ready");
+        } else {
+            Log.w(TAG, "Backend not ready after wait; continuing");
         }
 
         super.onCreate(savedInstanceState);
     }
 
-    @Override
-    public void onDestroy() {
-        super.onDestroy();
+    private void startBackend(File dataDir) {
+        if (backendRunning) return;
+        backendThread = new Thread(() -> {
+            backendRunning = true;
+            try {
+                Python py = Python.getInstance();
+                py.getModule("main").callAttr("start", dataDir.getAbsolutePath());
+            } catch (Exception e) {
+                Log.e(TAG, "Backend failed to start", e);
+            } finally {
+                backendRunning = false;
+            }
+        }, "moodtracer-backend");
+        backendThread.setDaemon(true);
+        backendThread.start();
+    }
+
+    private boolean backendReady() {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:8000/health").openConnection();
+            c.setConnectTimeout(500);
+            c.setReadTimeout(500);
+            int code = c.getResponseCode();
+            c.disconnect();
+            return code == 200;
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
+    private void stopBackend() {
+        try {
+            if (Python.isStarted()) {
+                Python.getInstance().getModule("main").callAttr("stop");
+            }
+        } catch (Exception ignored) { }
         if (backendThread != null) {
             backendThread.interrupt();
+            backendThread = null;
         }
+        backendRunning = false;
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        // Stop the on-device backend to save battery while backgrounded.
+        stopBackend();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        File dataDir = getFilesDir();
+        startBackend(dataDir);
+    }
+
+    @Override
+    public void onDestroy() {
+        stopBackend();
+        super.onDestroy();
     }
 }

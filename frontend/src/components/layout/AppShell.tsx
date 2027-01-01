@@ -136,7 +136,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="app-root min-h-full">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-hairline bg-sidebar shadow-[18px_0_60px_-42px_rgba(30,70,120,0.45)] backdrop-blur-2xl lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-56 flex-col border-r border-hairline bg-sidebar shadow-[18px_0_60px_-42px_rgba(30,70,120,0.45)]  lg:flex">
         <div className="px-5 pb-8 pt-7">
           <Link href="/" aria-label="Moodtracer home" className="inline-flex rounded-lg">
             <BrandMark />
@@ -152,7 +152,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-hairline bg-sidebar px-4 py-3 backdrop-blur-2xl lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-hairline bg-sidebar px-4 py-3  lg:hidden">
         <Link href="/" aria-label="Moodtracer home" className="inline-flex items-center gap-2 rounded-lg">
           <BrandMark compact />
           <span className="font-display text-[21px] leading-none tracking-[-0.01em] text-text">Moodtracer</span>
@@ -168,7 +168,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <nav
         aria-label="Bottom navigation"
-        className="fixed inset-x-0 bottom-0 z-50 border-t border-hairline bg-sidebar px-1 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-12px_40px_-22px_rgba(40,90,150,0.45)] backdrop-blur-2xl lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 border-t border-hairline bg-sidebar px-1 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-12px_40px_-22px_rgba(40,90,150,0.45)]  lg:hidden"
       >
         <div className="mx-auto grid max-w-lg grid-cols-5">
           {MOBILE_PRIMARY_ITEMS.map(({ href, label, Icon }) => {

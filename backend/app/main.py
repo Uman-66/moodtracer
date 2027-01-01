@@ -15,7 +15,7 @@ from .models import Base
 from .routers import analytics, calendar, data, entries, productivity, tags
 
 # Only route and status are logged. Journal contents and request bodies are never logged.
-logging.basicConfig(level=logging.INFO)
+logging.basicConfig(level=logging.WARNING)
 logger = logging.getLogger("moodtracer")
 
 settings = get_settings()
