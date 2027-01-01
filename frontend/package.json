@@ -17,8 +17,6 @@
     "@capacitor/android": "^9.2.1",
     "@capacitor/cli": "^8.7.2",
     "@capacitor/core": "^9.2.1",
-    "@capacitor/filesystem": "^9.0.0",
-    "@capacitor/share": "^9.0.3",
     "lucide-react": "^1.97.0",
     "next": "^16.5.3",
     "react": "^19.3.1",

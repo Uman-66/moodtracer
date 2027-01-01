@@ -2,8 +2,6 @@
 
 import { useRef, useState, type ChangeEvent } from "react";
 import { Capacitor } from "@capacitor/core";
-import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
-import { Share } from "@capacitor/share";
 import { api, errorMessage } from "@/lib/api";
 import { useRefreshData } from "@/components/providers/DataProvider";
 import { useSettings } from "@/components/providers/SettingsProvider";
@@ -85,36 +83,34 @@ export default function SettingsPage() {
       const response = await fetch(api.exportUrl(format), { cache: "no-store" });
       if (!response.ok) throw new Error("Export failed");
       const text = await response.text();
-      if (Capacitor.isNativePlatform()) {
-        try {
-          await Filesystem.mkdir({ path: "Moodtracer", directory: Directory.Documents, recursive: true });
-        } catch {
-          // folder may already exist
+      const mime = format === "json" ? "application/json" : "text/csv";
+      const blob = new Blob([text], { type: mime });
+      // On the phone, use the system share sheet so the user can save the file
+      // to a folder of their choice, fully offline (no browser/Google).
+      if (Capacitor.isNativePlatform() && typeof navigator.share === "function" && typeof navigator.canShare === "function") {
+        const file = new File([blob], fileName, { type: mime });
+        if (navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ files: [file], title: fileName });
+            toast(`Shared ${fileName}.`);
+            return;
+          } catch (error) {
+            // user cancelled or share failed; fall through to download
+            if ((error as { name?: string })?.name === "AbortError") {
+              return;
+            }
+          }
         }
-        await Filesystem.writeFile({
-          path: `Moodtracer/${fileName}`,
-          data: text,
-          directory: Directory.Documents,
-          encoding: Encoding.UTF8,
-        });
-        toast(`Saved ${fileName} to Documents/Moodtracer.`);
-        try {
-          await Share.share({ title: fileName, text: fileName, dialogTitle: "Save backup" });
-        } catch {
-          // sharing is optional
-        }
-      } else {
-        const blob = new Blob([text], { type: format === "json" ? "application/json" : "text/csv" });
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement("a");
-        anchor.href = url;
-        anchor.download = fileName;
-        document.body.appendChild(anchor);
-        anchor.click();
-        document.body.removeChild(anchor);
-        URL.revokeObjectURL(url);
-        toast(`Downloaded ${fileName}.`);
       }
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = fileName;
+      document.body.appendChild(anchor);
+      anchor.click();
+      document.body.removeChild(anchor);
+      URL.revokeObjectURL(url);
+      toast(`Downloaded ${fileName}.`);
     } catch (error) {
       toast(errorMessage(error), "error");
     }
