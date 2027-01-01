@@ -24,10 +24,13 @@ jobs:
           java-version: '21'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v2
+        uses: android-actions/setup-android@v3
         with:
           api-level: 36
+          cache: gradle
+          cmdline-tools-version: latest
           emulator: false
+          build-tools-version: 36.0.0
 
       - name: Install frontend deps
         working-directory: frontend
