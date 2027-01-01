@@ -86,15 +86,15 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    protected void onPause() {
-        super.onPause();
+    protected void onStop() {
+        super.onStop();
         // Stop the on-device backend to save battery while backgrounded.
         stopBackend();
     }
 
     @Override
-    protected void onResume() {
-        super.onResume();
+    protected void onStart() {
+        super.onStart();
         File dataDir = getFilesDir();
         startBackend(dataDir);
     }
