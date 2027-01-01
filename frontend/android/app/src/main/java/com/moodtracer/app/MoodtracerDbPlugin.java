@@ -386,17 +386,18 @@ public class MoodtracerDbPlugin extends Plugin {
     public void listEntries(PluginCall call) {
         runAsync(call, () -> {
             SQLiteDatabase db = getMoodDb();
-            String start = nullableString(call.getData(), "start");
-            String end = nullableString(call.getData(), "end");
-            String q = nullableString(call.getData(), "q");
+            JSObject data = call.getData();
+            String start = nullableString(data, "start");
+            String end = nullableString(data, "end");
+            String q = nullableString(data, "q");
             Integer mood = call.getInt("mood");
-            String tag = nullableString(call.getData(), "tag");
-            String tagId = nullableString(call.getData(), "tag_id");
-            Boolean hasNotes = call.hasOption("has_notes") && !call.getData().isNull("has_notes")
-                    ? call.getBoolean("has_notes") : null;
+            String tag = nullableString(data, "tag");
+            String tagId = nullableString(data, "tag_id");
+            Boolean hasNotes = data.has("has_notes") && !data.isNull("has_notes")
+                    ? data.getBoolean("has_notes") : null;
             int limit = clampInt(call.getInt("limit", 50), 1, 200);
             int offset = Math.max(0, call.getInt("offset", 0));
-            String order = "asc".equalsIgnoreCase(nullableString(call.getData(), "order")) ? "ASC" : "DESC";
+            String order = "asc".equalsIgnoreCase(nullableString(data, "order")) ? "ASC" : "DESC";
 
             if (start != null) validateDate(start);
             if (end != null) validateDate(end);
