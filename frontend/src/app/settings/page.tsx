@@ -233,10 +233,8 @@ export default function SettingsPage() {
                 Cancel
               </Button>
               <Button onClick={() => void handleImport()} loading={importing} disabled={pending.preview.total_entries === 0}>
-                Import {pending.preview.new_entries}{" "}
-                {pending.preview.new_entries === 1
-                  ? "entry"
-                  : "entries"}
+                Save {pending.preview.new_entries}{" "}
+                {pending.preview.new_entries === 1 ? "entry" : "entries"} to app
               </Button>
             </>
           }

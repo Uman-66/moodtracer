@@ -29,7 +29,7 @@ export function Modal({ title, subtitle, onClose, children, footer, wide = false
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-[#08121b]/70 p-0 backdrop-blur-md sm:items-center sm:p-5"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-[#08121b]/70 p-0 backdrop-blur-md sm:items-center sm:p-5"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -60,7 +60,7 @@ export function Modal({ title, subtitle, onClose, children, footer, wide = false
         </header>
         <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-6 py-5 sm:px-8 sm:py-6">{children}</div>
         {footer ? (
-          <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-hairline px-6 py-4 sm:px-8">
+          <footer className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-hairline bg-surface-3 px-6 py-4 sm:px-8">
             {footer}
           </footer>
         ) : null}
