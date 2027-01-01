@@ -22,7 +22,8 @@ def start(data_dir=None):
         port=8000,
         loop="asyncio",
         http="h11",
-        log_level="info",
+        log_level="warning",
+        access_log=False,
     )
 
 

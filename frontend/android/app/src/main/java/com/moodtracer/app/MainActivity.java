@@ -37,8 +37,8 @@ public class MainActivity extends BridgeActivity {
         backendThread.setDaemon(true);
         backendThread.start();
 
-        // Wait for the backend to be ready (up to 30s).
-        long deadline = System.currentTimeMillis() + 30000;
+        // Wait for the backend to be ready (up to 15s).
+        long deadline = System.currentTimeMillis() + 15000;
         while (System.currentTimeMillis() < deadline) {
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL("http://127.0.0.1:8000/health").openConnection();
@@ -51,7 +51,7 @@ public class MainActivity extends BridgeActivity {
                 c.disconnect();
             } catch (Exception ignored) {
             }
-            try { Thread.sleep(500); } catch (InterruptedException ignored) { }
+            try { Thread.sleep(250); } catch (InterruptedException ignored) { }
         }
 
         super.onCreate(savedInstanceState);
