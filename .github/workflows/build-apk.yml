@@ -23,6 +23,13 @@ jobs:
           distribution: temurin
           java-version: '21'
 
+      - uses: android-actions/setup-android@v3
+        with:
+          api-level: 36
+          ndk-version: r27c
+          cmdline-tools-version: latest
+          emulator: false
+
       - name: Install frontend deps
         working-directory: frontend
         run: npm ci
