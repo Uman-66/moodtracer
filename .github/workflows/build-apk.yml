@@ -24,13 +24,10 @@ jobs:
           java-version: '21'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: 36
-          cache: gradle
-          cmdline-tools-version: latest
-          emulator: false
-          build-tools-version: 36.0.0
+        run: |
+          # Install Android cmdline-tools and accept licenses
+          echo "y" | sudo ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+          echo "y" | sudo ${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager --licenses
 
       - name: Install frontend deps
         working-directory: frontend
