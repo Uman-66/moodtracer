@@ -48,6 +48,11 @@ jobs:
           fi
           echo "Android SDK ready"
 
+      - name: Configure local.properties
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > frontend/android/local.properties
+          cat frontend/android/local.properties
+
       - name: Install frontend deps
         working-directory: frontend
         run: npm ci
