@@ -1,6 +1,9 @@
 "use client";
 
 import { useRef, useState, type ChangeEvent } from "react";
+import { Capacitor } from "@capacitor/core";
+import { Directory, Encoding, Filesystem } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
 import { api, errorMessage } from "@/lib/api";
 import { useRefreshData } from "@/components/providers/DataProvider";
 import { useSettings } from "@/components/providers/SettingsProvider";
@@ -75,6 +78,48 @@ export default function SettingsPage() {
     }
   };
 
+  const handleExport = async (format: "json" | "csv") => {
+    const stamp = new Date().toISOString().slice(0, 10);
+    const fileName = `moodtracer-backup-${stamp}.${format}`;
+    try {
+      const response = await fetch(api.exportUrl(format), { cache: "no-store" });
+      if (!response.ok) throw new Error("Export failed");
+      const text = await response.text();
+      if (Capacitor.isNativePlatform()) {
+        try {
+          await Filesystem.mkdir({ path: "Moodtracer", directory: Directory.Documents, recursive: true });
+        } catch {
+          // folder may already exist
+        }
+        await Filesystem.writeFile({
+          path: `Moodtracer/${fileName}`,
+          data: text,
+          directory: Directory.Documents,
+          encoding: Encoding.UTF8,
+        });
+        toast(`Saved ${fileName} to Documents/Moodtracer.`);
+        try {
+          await Share.share({ title: fileName, text: fileName, dialogTitle: "Save backup" });
+        } catch {
+          // sharing is optional
+        }
+      } else {
+        const blob = new Blob([text], { type: format === "json" ? "application/json" : "text/csv" });
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement("a");
+        anchor.href = url;
+        anchor.download = fileName;
+        document.body.appendChild(anchor);
+        anchor.click();
+        document.body.removeChild(anchor);
+        URL.revokeObjectURL(url);
+        toast(`Downloaded ${fileName}.`);
+      }
+    } catch (error) {
+      toast(errorMessage(error), "error");
+    }
+  };
+
   const handleImport = async () => {
     if (!pending) return;
     setImporting(true);
@@ -142,12 +187,12 @@ export default function SettingsPage() {
                 JSON includes mood entries, productivity entries, tags and their links. Existing dates are always kept unchanged during import.
               </p>
               <div className="flex flex-wrap gap-2">
-                <a href={api.exportUrl("json")} download className={linkButtonClass}>
+                <button type="button" onClick={() => void handleExport("json")} className={linkButtonClass}>
                   Export JSON backup
-                </a>
-                <a href={api.exportUrl("csv")} download className={linkButtonClass}>
+                </button>
+                <button type="button" onClick={() => void handleExport("csv")} className={linkButtonClass}>
                   Export CSV
-                </a>
+                </button>
               </div>
             </div>
 
