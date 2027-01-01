@@ -33,6 +33,12 @@ export class ApiError extends Error {
 
 type QueryValue = string | number | boolean | null | undefined;
 
+const API_BASE = (process.env.NEXT_PUBLIC_API_BASE ?? "").replace(/\/+$/, "");
+
+function apiUrl(path: string): string {
+  return `${API_BASE}${path}`;
+}
+
 function qs(params: Record<string, QueryValue>): string {
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -64,7 +70,7 @@ function describeDetail(detail: unknown): string | null {
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(apiUrl(`/api${path}`), {
       ...init,
       cache: "no-store",
       headers: {
@@ -146,7 +152,7 @@ export const api = {
   // Data
   previewImport: (backup: BackupFile) => request<ImportPreview>("/import/preview", { method: "POST", body: body(backup) }),
   importBackup: (backup: BackupFile) => request<ImportResult>("/import", { method: "POST", body: body(backup) }),
-  exportUrl: (format: "json" | "csv") => `/api/export${qs({ format })}`,
+  exportUrl: (format: "json" | "csv") => apiUrl(`/api/export${qs({ format })}`),
 };
 
 export const productivityApi = {

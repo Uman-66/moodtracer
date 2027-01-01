@@ -6,6 +6,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .moods import MOOD_BY_SCORE
+from .productivity_schemas import ProductivityScore
 
 HEX_COLOR = re.compile(r"^#[0-9A-Fa-f]{6}$")
 MAX_NOTES = 100_000
@@ -188,6 +189,23 @@ class BackupEntry(BaseModel):
         return names
 
 
+class BackupProductivityEntry(BaseModel):
+    entry_date: date
+    score: ProductivityScore
+    title: str | None = Field(default=None, max_length=MAX_TITLE)
+    notes: str | None = Field(default=None, max_length=MAX_NOTES)
+
+    @field_validator("title")
+    @classmethod
+    def _title(cls, value: str | None) -> str | None:
+        return _clean_text(value, MAX_TITLE)
+
+    @field_validator("notes")
+    @classmethod
+    def _notes(cls, value: str | None) -> str | None:
+        return _clean_text(value, MAX_NOTES)
+
+
 class BackupFile(BaseModel):
     """Backup format produced by GET /api/export?format=json."""
 
@@ -197,6 +215,7 @@ class BackupFile(BaseModel):
     exported_at: datetime | None = None
     tags: list[BackupTag] = Field(default_factory=list)
     entries: list[BackupEntry] = Field(default_factory=list)
+    productivity_entries: list[BackupProductivityEntry] = Field(default_factory=list)
 
     @field_validator("entries")
     @classmethod
@@ -218,6 +237,9 @@ class ImportPreview(BaseModel):
     existing_tags: int
     first_date: date | None
     last_date: date | None
+    total_productivity_entries: int = 0
+    new_productivity_entries: int = 0
+    existing_productivity_entries: int = 0
 
 
 class ImportResult(BaseModel):
@@ -226,6 +248,8 @@ class ImportResult(BaseModel):
     updated_entries: int
     skipped_entries: int
     created_tags: int
+    created_productivity_entries: int = 0
+    skipped_productivity_entries: int = 0
 
 
 class StreakInfo(BaseModel):

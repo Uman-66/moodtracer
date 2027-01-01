@@ -169,11 +169,11 @@ def test_productivity_database_rejects_direct_updates_and_deletes(productivity_d
         db.close()
 
 
-def test_productivity_requires_its_own_database_configuration():
+def test_productivity_works_offline_with_its_own_sqlite_database():
     with TestClient(app) as client:
         response = client.get("/api/productivity/entries")
-    assert response.status_code == 503
-    assert response.json()["detail"] == "Productivity PostgreSQL is not configured"
+    assert response.status_code == 200
+    assert response.json()["total"] == 0
 
 
 def test_productivity_database_configuration_only_accepts_postgresql():

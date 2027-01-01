@@ -229,11 +229,19 @@ export interface BackupEntry {
   tags?: string[];
 }
 
+export interface BackupProductivityEntry {
+  entry_date: string;
+  score: number;
+  title?: string | null;
+  notes?: string | null;
+}
+
 export interface BackupFile {
   version: number;
   exported_at?: string | null;
   tags?: BackupTag[];
   entries: BackupEntry[];
+  productivity_entries?: BackupProductivityEntry[];
 }
 
 export interface ImportPreview {
@@ -245,6 +253,9 @@ export interface ImportPreview {
   existing_tags: number;
   first_date: string | null;
   last_date: string | null;
+  total_productivity_entries?: number;
+  new_productivity_entries?: number;
+  existing_productivity_entries?: number;
 }
 
 export interface ImportResult {
@@ -253,4 +264,6 @@ export interface ImportResult {
   updated_entries: number;
   skipped_entries: number;
   created_tags: number;
+  created_productivity_entries?: number;
+  skipped_productivity_entries?: number;
 }

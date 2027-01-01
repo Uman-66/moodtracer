@@ -80,7 +80,7 @@ export default function SettingsPage() {
     setImporting(true);
     try {
       const result = await api.importBackup(pending.backup);
-      toast(`Import complete: ${result.created_entries} added, ${result.skipped_entries} already-saved dates skipped.`);
+      toast(`Import complete: ${result.created_entries} mood and ${result.created_productivity_entries ?? 0} productivity entries added.`);
       setPending(null);
       refresh();
     } catch (error) {
@@ -139,7 +139,7 @@ export default function SettingsPage() {
             <div>
               <h3 className="text-[13px] font-medium text-text">Export</h3>
               <p className="mb-4 mt-1.5 text-xs leading-relaxed text-text-2">
-                JSON includes entries, tags and their links. Existing dates are always kept unchanged during import.
+                JSON includes mood entries, productivity entries, tags and their links. Existing dates are always kept unchanged during import.
               </p>
               <div className="flex flex-wrap gap-2">
                 <a href={api.exportUrl("json")} download className={linkButtonClass}>
@@ -227,6 +227,18 @@ export default function SettingsPage() {
                 <span className="text-text-2">Tags that already exist (kept as they are)</span>
                 <span className="font-semibold tabular-nums text-text">{pending.preview.existing_tags}</span>
               </li>
+              {(pending.preview.total_productivity_entries ?? 0) > 0 ? (
+                <>
+                  <li className="flex justify-between gap-3">
+                    <span className="text-text-2">Productivity entries to add</span>
+                    <span className="font-semibold tabular-nums text-text">{pending.preview.new_productivity_entries ?? 0}</span>
+                  </li>
+                  <li className="flex justify-between gap-3">
+                    <span className="text-text-2">Productivity dates already saved</span>
+                    <span className="font-semibold tabular-nums text-text">{pending.preview.existing_productivity_entries ?? 0}</span>
+                  </li>
+                </>
+              ) : null}
             </ul>
 
             <p className="text-xs text-muted">

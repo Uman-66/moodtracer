@@ -91,6 +91,8 @@ def test_import_preview_and_skip(client):
         "updated_entries": 0,
         "skipped_entries": 1,
         "created_tags": 2,
+        "created_productivity_entries": 0,
+        "skipped_productivity_entries": 0,
     }
 
     original = client.get("/api/entries/date/2026-12-01").json()
