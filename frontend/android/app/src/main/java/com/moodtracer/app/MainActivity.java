@@ -86,17 +86,22 @@ public class MainActivity extends BridgeActivity {
     }
 
     @Override
-    protected void onStop() {
-        super.onStop();
-        // Stop the on-device backend to save battery while backgrounded.
-        stopBackend();
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_UI_HIDDEN) {
+            // App went to background: stop the on-device backend to save battery.
+            stopBackend();
+        }
     }
 
     @Override
-    protected void onStart() {
-        super.onStart();
-        File dataDir = getFilesDir();
-        startBackend(dataDir);
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            // App returned to foreground: ensure backend is running.
+            File dataDir = getFilesDir();
+            startBackend(dataDir);
+        }
     }
 
     @Override
