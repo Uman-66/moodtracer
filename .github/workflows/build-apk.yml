@@ -28,8 +28,9 @@ jobs:
         with:
           api-level: 36
           build-tools-version: 36.0.0
-          cache: gradle
           emulator: false
+        env:
+          ANDROID_HOME: /opt/hostedtoolcache/Android
 
       - name: Install frontend deps
         working-directory: frontend
