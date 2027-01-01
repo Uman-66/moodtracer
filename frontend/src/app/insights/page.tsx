@@ -13,9 +13,11 @@ import { Card, CardTitle } from "@/components/ui/Card";
 import { Tabs } from "@/components/ui/Tabs";
 import { EmptyState, ErrorBlock, LoadingBlock } from "@/components/ui/States";
 import { StatStrip } from "@/components/ui/StatStrip";
-import { MoodTrendChart } from "@/components/charts/MoodTrendChart";
-import { DistributionChart } from "@/components/charts/DistributionChart";
-import { MonthlyComparisonChart } from "@/components/charts/MonthlyComparisonChart";
+import dynamic from "next/dynamic";
+
+const MoodTrendChart = dynamic(() => import("@/components/charts/MoodTrendChart").then((m) => m.MoodTrendChart), { ssr: false, loading: () => null });
+const DistributionChart = dynamic(() => import("@/components/charts/DistributionChart").then((m) => m.DistributionChart), { ssr: false, loading: () => null });
+const MonthlyComparisonChart = dynamic(() => import("@/components/charts/MonthlyComparisonChart").then((m) => m.MonthlyComparisonChart), { ssr: false, loading: () => null });
 import type { DaySummary } from "@/lib/types";
 
 const TREND_OPTIONS = [

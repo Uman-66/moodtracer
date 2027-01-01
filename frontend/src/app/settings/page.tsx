@@ -80,11 +80,9 @@ export default function SettingsPage() {
     const stamp = new Date().toISOString().slice(0, 10);
     const fileName = `moodtracer-backup-${stamp}.${format}`;
     try {
-      const response = await fetch(api.exportUrl(format), { cache: "no-store" });
-      if (!response.ok) throw new Error("Export failed");
-      const text = await response.text();
+      const exported = await api.exportData(format);
       const mime = format === "json" ? "application/json" : "text/csv";
-      const blob = new Blob([text], { type: mime });
+      const blob = new Blob([exported.content], { type: mime });
       // On the phone, use the system share sheet so the user can save the file
       // to a folder of their choice, fully offline (no browser/Google).
       if (Capacitor.isNativePlatform() && typeof navigator.share === "function" && typeof navigator.canShare === "function") {

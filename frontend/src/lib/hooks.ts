@@ -61,8 +61,31 @@ export function useToday(): string | null {
   const [today, setToday] = useState<string | null>(null);
   useEffect(() => {
     setToday(todayISO());
-    const timer = setInterval(() => setToday(todayISO()), 300_000);
-    return () => clearInterval(timer);
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const startTimer = () => {
+      if (timer !== null) return;
+      timer = setInterval(() => setToday(todayISO()), 300_000);
+    };
+    const stopTimer = () => {
+      if (timer !== null) {
+        clearInterval(timer);
+        timer = null;
+      }
+    };
+    const onVisibility = () => {
+      if (document.hidden) {
+        stopTimer();
+      } else {
+        setToday(todayISO());
+        startTimer();
+      }
+    };
+    if (!document.hidden) startTimer();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stopTimer();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, []);
   return today;
 }

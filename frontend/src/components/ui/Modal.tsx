@@ -29,7 +29,7 @@ export function Modal({ title, subtitle, onClose, children, footer, wide = false
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-end justify-center bg-[#08121b]/70 p-0 backdrop-blur-md sm:items-center sm:p-5"
+      className="fixed inset-0 z-[60] flex items-end justify-center bg-[#08121b]/75 p-0 sm:items-center sm:p-5"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}

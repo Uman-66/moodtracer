@@ -57,7 +57,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "window.addEventListener('load',function(){var s=document.getElementById('moodtracer-splash');if(s){s.style.opacity='0';setTimeout(function(){s.remove();},220);}});",
+              "(function(){var hide=function(){var s=document.getElementById('moodtracer-splash');if(s&&s.dataset.hiding!=='1'){s.dataset.hiding='1';s.style.opacity='0';setTimeout(function(){s.remove();},220);}};if(document.readyState!=='loading'){hide();}else{document.addEventListener('DOMContentLoaded',hide,{once:true});window.addEventListener('load',hide,{once:true});}})();",
           }}
         />
         <Providers>

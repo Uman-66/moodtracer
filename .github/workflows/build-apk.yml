@@ -8,7 +8,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -23,37 +23,41 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-
       - name: Install frontend deps
         working-directory: frontend
         run: npm ci
+
+      - name: Run frontend checks
+        working-directory: frontend
+        run: |
+          npm run typecheck
+          npm test
 
       - name: Build web assets (static export)
         working-directory: frontend
         run: npm run build:capacitor
 
-      - name: Copy backend into Android Python sources
-        working-directory: frontend
-        run: |
-          rm -rf android/app/src/main/python/app
-          cp -r ../backend/app android/app/src/main/python/app
-          find android/app/src/main/python -name '__pycache__' -type d -prune -exec rm -rf {} +
-          find android/app/src/main/python -name '*.pyc' -delete
-
       - name: Sync Capacitor
         working-directory: frontend
         run: npx cap sync android
 
-      - name: Build debug APK
+      - name: Build release APK (R8 + resource shrinking)
         working-directory: frontend/android
-        run: chmod +x ./gradlew && ./gradlew assembleDebug --stacktrace
+        run: chmod +x ./gradlew && ./gradlew assembleRelease --stacktrace
+
+      - name: Verify APK contains no Python runtime
+        run: |
+          APK=$(ls frontend/android/app/build/outputs/apk/release/*.apk | head -n 1)
+          echo "APK size: $(du -h "$APK" | cut -f1)"
+          if unzip -l "$APK" | grep -E "chaquopy|libpython"; then
+            echo "ERROR: Python runtime found inside APK!"
+            exit 1
+          fi
+          echo "Verified: zero Python/Chaquopy runtime in APK."
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: moodtracer-debug-apk
-          path: frontend/android/app/build/outputs/apk/debug/*.apk
+          name: moodtracer-release-apk
+          path: frontend/android/app/build/outputs/apk/release/*.apk
           if-no-files-found: error

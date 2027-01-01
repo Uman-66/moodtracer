@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, MoveUpRight } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ProductivityMonthCalendar } from "@/components/calendar/ProductivityMonthCalendar";
 import { VerticalYearGrid } from "@/components/calendar/VerticalYearGrid";
@@ -107,26 +107,33 @@ export default function ProductivityPage() {
     setNotes("");
   }, [selectedDate, selectedState.loading, selectedState.data]);
 
-  const yearEntries = yearState.data?.items ?? [];
-  const monthEntries = monthState.data?.items ?? [];
-  const gridDays = yearEntries.map((entry) => ({
-    date: entry.entry_date,
-    score: entry.score,
-    label: getProductivityLevel(entry.score).label,
-    has_entry: true,
-    has_notes: Boolean(entry.notes),
-  }));
+  const yearEntries = useMemo(() => yearState.data?.items ?? [], [yearState.data]);
+  const monthEntries = useMemo(() => monthState.data?.items ?? [], [monthState.data]);
+  const gridDays = useMemo(
+    () =>
+      yearEntries.map((entry) => ({
+        date: entry.entry_date,
+        score: entry.score,
+        label: getProductivityLevel(entry.score).label,
+        has_entry: true,
+        has_notes: Boolean(entry.notes),
+      })),
+    [yearEntries],
+  );
   const yearAverage = useMemo(
     () => (yearEntries.length ? yearEntries.reduce((sum, entry) => sum + entry.score, 0) / yearEntries.length : null),
     [yearEntries],
   );
-  const highFocusDays = yearEntries.filter((entry) => entry.score >= 8).length;
+  const highFocusDays = useMemo(
+    () => yearEntries.filter((entry) => entry.score >= 8).length,
+    [yearEntries],
+  );
   const selectedEntry = selectedState.data?.entry_date === selectedDate ? selectedState.data : null;
   const selectedLevel = score ? getProductivityLevel(score) : null;
   const currentYear = today ? Number(today.slice(0, 4)) : null;
   const currentMonth = today ? Number(today.slice(5, 7)) : null;
 
-  const selectDate = (date: string) => {
+  const selectDate = useCallback((date: string) => {
     if (!isSelectableDate(date)) return;
     setSelectedDate(date);
     setScore(null);
@@ -135,15 +142,15 @@ export default function ProductivityPage() {
     const dateYear = Number(date.slice(0, 4));
     if (dateYear !== year) setYear(dateYear);
     setMonthView({ year: dateYear, month: Number(date.slice(5, 7)) });
-  };
+  }, [year]);
 
-  const selectCalendarDate = (date: string) => {
+  const selectCalendarDate = useCallback((date: string) => {
     selectDate(date);
     document.getElementById("productivity-check-in")?.scrollIntoView({
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       block: "start",
     });
-  };
+  }, [selectDate]);
 
   const saveEntry = async () => {
     if (!selectedDate || score === null || selectedEntry) return;

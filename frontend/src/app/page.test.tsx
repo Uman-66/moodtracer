@@ -120,6 +120,12 @@ function makeYear(): YearCalendar {
       days,
     };
   });
+  const monthly_averages = monthLengths.map((length, index) => ({
+    month: index + 1,
+    month_name: MONTH_NAMES[index],
+    average: index === 11 ? 7 : null,
+    recorded_days: index === 11 ? 12 : 0,
+  }));
   return {
     year: 2026,
     is_leap_year: false,
@@ -132,7 +138,7 @@ function makeYear(): YearCalendar {
       recorded_days: 12,
       total_days: 365,
       distribution: [],
-      monthly_averages: [],
+      monthly_averages,
     },
   };
 }

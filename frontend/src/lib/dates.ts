@@ -70,7 +70,8 @@ export function weekdayLong(iso: string): string {
 }
 
 export function formatLong(iso: string): string {
-  return `${weekdayLong(iso)}, ${parseISODate(iso).getDate()} ${monthName(parseISODate(iso).getMonth() + 1)} ${parseISODate(iso).getFullYear()}`;
+  const date = parseISODate(iso);
+  return `${WEEKDAY_LONG[(date.getDay() + 6) % 7]}, ${date.getDate()} ${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`;
 }
 
 export function formatMedium(iso: string): string {

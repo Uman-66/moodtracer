@@ -13,9 +13,14 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardTitle } from "@/components/ui/Card";
 import { ErrorBlock, LoadingBlock } from "@/components/ui/States";
 import { StatStrip } from "@/components/ui/StatStrip";
+import dynamic from "next/dynamic";
 import { WeekStrip } from "@/components/calendar/WeekStrip";
-import { MoodTrendChart } from "@/components/charts/MoodTrendChart";
 import type { TrendPoint } from "@/lib/types";
+
+const MoodTrendChart = dynamic(
+  () => import("@/components/charts/MoodTrendChart").then((m) => m.MoodTrendChart),
+  { ssr: false, loading: () => null },
+);
 
 export default function WeeklyPage() {
   const today = useToday();

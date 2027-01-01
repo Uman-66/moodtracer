@@ -1,4 +1,5 @@
 import logging
+import os
 import secrets
 from contextlib import asynccontextmanager
 
@@ -33,11 +34,17 @@ async def lifespan(_: FastAPI):
 
 
 def create_app() -> FastAPI:
+    # In the offline (on-device) build the backend runs in-process; drop the
+    # docs/OpenAPI routes there to save memory and startup work. Web builds keep them.
+    offline = bool(os.environ.get("MOODTRACER_DATA_DIR"))
     app = FastAPI(
         title="Moodtracer API",
         description="Personal single-user mood tracker. Ten mood levels, calendars, statistics and journal.",
         version="1.0.0",
         lifespan=lifespan,
+        docs_url=None if offline else "/docs",
+        redoc_url=None if offline else "/redoc",
+        openapi_url=None if offline else "/openapi.json",
     )
 
     app.add_middleware(
@@ -86,7 +93,10 @@ def create_app() -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     def root():
-        return {"name": "Moodtracer API", "version": "1.0.0", "docs": "/docs", "health": "/health"}
+        payload = {"name": "Moodtracer API", "version": "1.0.0", "health": "/health"}
+        if not offline:
+            payload["docs"] = "/docs"
+        return payload
 
     return app
 

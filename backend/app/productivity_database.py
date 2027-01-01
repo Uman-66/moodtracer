@@ -2,7 +2,7 @@ import os
 
 from functools import lru_cache
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.engine.url import make_url
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -39,6 +39,19 @@ def _session_factory() -> sessionmaker[Session]:
             "sqlite:///" + prod_path,
             connect_args={"check_same_thread": False},
         )
+
+    if not settings.productivity_database_url and settings.is_sqlite and db_path and db_path != ":memory:":
+        @event.listens_for(engine, "connect")
+        def _set_prod_sqlite_pragmas(dbapi_conn, _connection_record):
+            cursor = dbapi_conn.cursor()
+            try:
+                cursor.execute("PRAGMA journal_mode=WAL")
+                cursor.execute("PRAGMA synchronous=NORMAL")
+                cursor.execute("PRAGMA busy_timeout=5000")
+                cursor.execute("PRAGMA cache_size=-8000")
+                cursor.execute("PRAGMA temp_store=MEMORY")
+            finally:
+                cursor.close()
 
     ProductivityBase.metadata.create_all(bind=engine)
     install_sqlite_immutability_triggers(engine)

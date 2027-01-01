@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
   ...(process.env.CAPACITOR_BUILD === "1"
-    ? { output: "export", images: { unoptimized: true } }
+    ? { output: "export", images: { unoptimized: true }, trailingSlash: true }
     : {}),
 };
 

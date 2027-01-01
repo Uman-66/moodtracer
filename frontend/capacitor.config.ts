@@ -5,8 +5,7 @@ const config: CapacitorConfig = {
   appName: 'Moodtracer',
   webDir: 'out',
   server: {
-    androidScheme: 'http',
-    cleartext: true,
+    androidScheme: 'https',
   },
 };
 

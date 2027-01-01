@@ -1,3 +1,4 @@
+import { getNativeDb, isNativeDbAvailable, type ExportPayload } from "./local-db";
 import type {
   BackupFile,
   Consistency,
@@ -67,6 +68,18 @@ function describeDetail(detail: unknown): string | null {
   return null;
 }
 
+async function nativeCall<T>(fn: () => Promise<T>): Promise<T> {
+  try {
+    return await fn();
+  } catch (err: unknown) {
+    const obj = err && typeof err === "object" ? (err as { code?: unknown; message?: unknown }) : null;
+    const rawCode = obj?.code;
+    const status = typeof rawCode === "number" ? rawCode : typeof rawCode === "string" && /^\d+$/.test(rawCode) ? Number(rawCode) : 500;
+    const message = typeof obj?.message === "string" && obj.message ? obj.message : "Database request failed.";
+    throw new ApiError(status, message);
+  }
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   let response: Response;
   try {
@@ -121,50 +134,118 @@ export const api = {
     limit?: number;
     offset?: number;
     order?: "asc" | "desc";
-  } = {}) => request<EntryList>(`/entries${qs(params)}`),
-  getEntryByDate: (date: string) => request<Entry | null>(`/entries/date/${date}`).catch((error: ApiError) => {
-    if (error.status === 404) return null;
-    throw error;
-  }),
-  createEntry: (payload: EntryPayload) => request<Entry>("/entries", { method: "POST", body: body(payload) }),
+  } = {}) =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().listEntries(params))
+      : request<EntryList>(`/entries${qs(params)}`),
+  getEntryByDate: (date: string) =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().getEntryByDate({ date })).then((res) => (res.found ? res.entry : null))
+      : request<Entry | null>(`/entries/date/${date}`).catch((error: ApiError) => {
+          if (error.status === 404) return null;
+          throw error;
+        }),
+  createEntry: (payload: EntryPayload) =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().createEntry(payload))
+      : request<Entry>("/entries", { method: "POST", body: body(payload) }),
 
   // Calendar
-  getWeek: (date: string, weekStart: WeekStart) => request<WeekCalendar>(`/calendar/weekly${qs({ date, week_start: weekStart })}`),
+  getWeek: (date: string, weekStart: WeekStart) =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().getWeek({ date, week_start: weekStart }))
+      : request<WeekCalendar>(`/calendar/weekly${qs({ date, week_start: weekStart })}`),
   getMonth: (year: number, month: number, weekStart: WeekStart) =>
-    request<MonthCalendar>(`/calendar/monthly${qs({ year, month, week_start: weekStart })}`),
-  getYear: (year: number) => request<YearCalendar>(`/calendar/yearly${qs({ year })}`),
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().getMonth({ year, month, week_start: weekStart }))
+      : request<MonthCalendar>(`/calendar/monthly${qs({ year, month, week_start: weekStart })}`),
+  getYear: (year: number) =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().getYear({ year }))
+      : request<YearCalendar>(`/calendar/yearly${qs({ year })}`),
 
   // Analytics
-  getSummary: (today: string) => request<Summary>(`/analytics/summary${qs({ today })}`),
+  getSummary: (today: string) =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().getSummary({ today }))
+      : request<Summary>(`/analytics/summary${qs({ today })}`),
   getDistribution: (params: { start?: string; end?: string; year?: number } = {}) =>
-    request<Distribution>(`/analytics/distribution${qs(params)}`),
-  getTrends: (days: number, today: string) => request<Trends>(`/analytics/trends${qs({ days, today })}`),
-  getMonthlyComparison: (year: number) => request<MonthlyComparison>(`/analytics/monthly-comparison${qs({ year })}`),
-  getConsistency: (start: string, end: string) => request<Consistency>(`/analytics/consistency${qs({ start, end })}`),
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().getDistribution(params))
+      : request<Distribution>(`/analytics/distribution${qs(params)}`),
+  getTrends: (days: number, today: string) =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().getTrends({ days, today }))
+      : request<Trends>(`/analytics/trends${qs({ days, today })}`),
+  getMonthlyComparison: (year: number) =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().getMonthlyComparison({ year }))
+      : request<MonthlyComparison>(`/analytics/monthly-comparison${qs({ year })}`),
+  getConsistency: (start: string, end: string) =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().getConsistency({ start, end }))
+      : request<Consistency>(`/analytics/consistency${qs({ start, end })}`),
 
   // Tags
-  listTags: () => request<TagWithCount[]>("/tags"),
-  createTag: (name: string) => request<Tag>("/tags", { method: "POST", body: body({ name }) }),
+  listTags: () =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().listTags()).then((res) => res.items)
+      : request<TagWithCount[]>("/tags"),
+  createTag: (name: string) =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().createTag({ name }))
+      : request<Tag>("/tags", { method: "POST", body: body({ name }) }),
   updateTag: (id: string, payload: { name?: string; color?: string | null }) =>
-    request<Tag>(`/tags/${id}`, { method: "PUT", body: body(payload) }),
-  deleteTag: (id: string) => request<void>(`/tags/${id}`, { method: "DELETE" }),
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().updateTag({ id, ...payload }))
+      : request<Tag>(`/tags/${id}`, { method: "PUT", body: body(payload) }),
+  deleteTag: (id: string) =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().deleteTag({ id }))
+      : request<void>(`/tags/${id}`, { method: "DELETE" }),
 
   // Data
-  previewImport: (backup: BackupFile) => request<ImportPreview>("/import/preview", { method: "POST", body: body(backup) }),
-  importBackup: (backup: BackupFile) => request<ImportResult>("/import", { method: "POST", body: body(backup) }),
+  previewImport: (backup: BackupFile) =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().previewImport(backup))
+      : request<ImportPreview>("/import/preview", { method: "POST", body: body(backup) }),
+  importBackup: (backup: BackupFile) =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().importBackup(backup))
+      : request<ImportResult>("/import", { method: "POST", body: body(backup) }),
+  exportData: async (format: "json" | "csv"): Promise<ExportPayload> => {
+    if (isNativeDbAvailable()) {
+      return nativeCall(() => getNativeDb().exportData({ format }));
+    }
+    const response = await fetch(apiUrl(`/api/export${qs({ format })}`), { cache: "no-store" });
+    if (!response.ok) throw new ApiError(response.status, "Export failed");
+    const content = await response.text();
+    const stamp = new Date().toISOString().slice(0, 10);
+    return {
+      content,
+      mimeType: format === "json" ? "application/json" : "text/csv",
+      filename: `moodtracer-backup-${stamp}.${format}`,
+    };
+  },
   exportUrl: (format: "json" | "csv") => apiUrl(`/api/export${qs({ format })}`),
 };
 
 export const productivityApi = {
   listEntries: (params: { start?: string; end?: string; limit?: number; offset?: number } = {}) =>
-    request<ProductivityEntryList>(`/productivity/entries${qs(params)}`),
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().listProductivityEntries(params))
+      : request<ProductivityEntryList>(`/productivity/entries${qs(params)}`),
   getEntryByDate: (date: string) =>
-    request<ProductivityEntry>(`/productivity/entries/date/${date}`).catch((error: ApiError) => {
-      if (error.status === 404) return null;
-      throw error;
-    }),
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().getProductivityEntryByDate({ date })).then((res) => (res.found ? res.entry : null))
+      : request<ProductivityEntry>(`/productivity/entries/date/${date}`).catch((error: ApiError) => {
+          if (error.status === 404) return null;
+          throw error;
+        }),
   createEntry: (payload: { entry_date: string; score: ProductivityScore; title: string | null; notes: string | null }) =>
-    request<ProductivityEntry>("/productivity/entries", { method: "POST", body: body(payload) }),
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().createProductivityEntry(payload))
+      : request<ProductivityEntry>("/productivity/entries", { method: "POST", body: body(payload) }),
 };
 
 export function errorMessage(error: unknown): string {

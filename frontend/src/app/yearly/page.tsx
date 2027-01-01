@@ -14,9 +14,14 @@ import { StatStrip } from "@/components/ui/StatStrip";
 import { YearGrid } from "@/components/calendar/YearGrid";
 import { summaryDatesLabel } from "@/components/calendar/helpers";
 import { MoodLegend } from "@/components/mood/MoodLegend";
+import dynamic from "next/dynamic";
 import { MoodDistributionBars } from "@/components/charts/MoodDistributionBars";
-import { MonthlyComparisonChart } from "@/components/charts/MonthlyComparisonChart";
 import type { MonthlyComparisonMonth } from "@/lib/types";
+
+const MonthlyComparisonChart = dynamic(
+  () => import("@/components/charts/MonthlyComparisonChart").then((m) => m.MonthlyComparisonChart),
+  { ssr: false, loading: () => null },
+);
 
 export default function YearlyPage() {
   const today = useToday();

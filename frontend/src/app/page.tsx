@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, Settings } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { formatLong, formatMonthYear } from "@/lib/dates";
 import { formatAverage, getMood } from "@/lib/moods";
@@ -39,9 +39,10 @@ export default function DashboardPage() {
   const todayEntryState = useApi(() => (today ? api.getEntryByDate(today) : Promise.resolve(null)), [today]);
   const recentState = useApi(() => api.listEntries({ limit: 3 }), []);
   const yearState = useApi(() => (year ? api.getYear(year) : Promise.resolve(null)), [year]);
+  const viewingDifferentYear = Boolean(year && currentYear && year !== currentYear);
   const monthState = useApi(
-    () => (currentYear && currentMonth ? api.getMonth(currentYear, currentMonth, "monday") : Promise.resolve(null)),
-    [currentYear, currentMonth],
+    () => (viewingDifferentYear && currentYear && currentMonth ? api.getMonth(currentYear, currentMonth, "monday") : Promise.resolve(null)),
+    [viewingDifferentYear, currentYear, currentMonth],
   );
 
   const summary = summaryState.data;
@@ -50,7 +51,19 @@ export default function DashboardPage() {
   const yearData = yearState.data;
   const recorded = summary?.recorded_today || Boolean(todayEntry);
   const loadingSummary = summaryState.loading || !todayReady;
-  const monthStats = monthState.data?.stats;
+  const monthStats = useMemo(() => {
+    if (viewingDifferentYear) {
+      return monthState.data?.stats
+        ? { recorded_days: monthState.data.stats.recorded_days, total_days: monthState.data.stats.total_days }
+        : null;
+    }
+    if (!yearData || !currentMonth) return null;
+    const avgEntry = yearData.stats.monthly_averages[currentMonth - 1];
+    const monthObj = yearData.months[currentMonth - 1];
+    if (!avgEntry || !monthObj) return null;
+    return { recorded_days: avgEntry.recorded_days, total_days: monthObj.days_in_month };
+  }, [viewingDifferentYear, monthState.data, yearData, currentMonth]);
+  const monthLoading = viewingDifferentYear ? monthState.loading : yearState.loading;
   const monthLabel =
     currentYear && currentMonth ? formatMonthYear(currentYear, currentMonth) : "This month";
 
@@ -66,7 +79,7 @@ export default function DashboardPage() {
     },
     {
       label: "Days tracked",
-      value: !todayReady || monthState.loading ? "…" : (monthStats?.recorded_days ?? 0),
+      value: !todayReady || monthLoading ? "…" : (monthStats?.recorded_days ?? 0),
       hint: monthStats ? `of ${monthStats.total_days} days in ${monthLabel}` : "This month",
     },
     {

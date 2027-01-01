@@ -184,22 +184,68 @@ def monthly_comparison(session: Session, year: int) -> dict:
 
 
 def summary(session: Session, today: date) -> dict:
+    """Compute the dashboard summary from a single lightweight SQL query."""
     month_start, month_end = month_bounds(today.year, today.month)
     year_start, year_end = date(today.year, 1, 1), date(today.year, 12, 31)
-    high, low = best_and_lowest(session)
-    streak = streaks(session, today)
-    recorded_today = (
-        session.scalar(select(func.count()).select_from(DailyEntry).where(DailyEntry.entry_date == today)) or 0
-    ) > 0
+    rows = session.execute(
+        select(DailyEntry.entry_date, DailyEntry.mood_score).order_by(DailyEntry.entry_date.asc())
+    ).all()
+
+    dates: list[date] = []
+    date_set: set[date] = set()
+    month_scores: list[int] = []
+    year_scores: list[int] = []
+    high_score: int | None = None
+    low_score: int | None = None
+    high_dates: list[date] = []
+    low_dates: list[date] = []
+
+    for entry_date, score in rows:
+        score = int(score)
+        dates.append(entry_date)
+        date_set.add(entry_date)
+        if month_start <= entry_date <= month_end:
+            month_scores.append(score)
+        if year_start <= entry_date <= year_end:
+            year_scores.append(score)
+        if high_score is None or score > high_score:
+            high_score = score
+            high_dates = [entry_date]
+        elif score == high_score:
+            high_dates.append(entry_date)
+        if low_score is None or score < low_score:
+            low_score = score
+            low_dates = [entry_date]
+        elif score == low_score:
+            low_dates.append(entry_date)
+
+    current = 0
+    cursor = today if today in date_set else today - timedelta(days=1)
+    while cursor in date_set:
+        current += 1
+        cursor -= timedelta(days=1)
+
+    longest = 0
+    run = 0
+    previous: date | None = None
+    for d in dates:
+        if previous is not None and d - previous == timedelta(days=1):
+            run += 1
+        else:
+            run = 1
+        if run > longest:
+            longest = run
+        previous = d
+
     return {
         "today": today,
-        "recorded_today": bool(recorded_today),
-        "month_average": average_score(session, month_start, month_end),
-        "year_average": average_score(session, year_start, year_end),
-        "total_recorded_days": streak["total_recorded_days"],
-        "best_day": high,
-        "lowest_day": low,
-        "current_streak": streak["current_streak"],
-        "longest_streak": streak["longest_streak"],
-        "last_recorded_date": streak["last_recorded_date"],
+        "recorded_today": today in date_set,
+        "month_average": round(sum(month_scores) / len(month_scores), 2) if month_scores else None,
+        "year_average": round(sum(year_scores) / len(year_scores), 2) if year_scores else None,
+        "total_recorded_days": len(dates),
+        "best_day": {"mood_score": high_score, "dates": high_dates, "count": len(high_dates)} if high_score is not None else None,
+        "lowest_day": {"mood_score": low_score, "dates": low_dates, "count": len(low_dates)} if low_score is not None else None,
+        "current_streak": current,
+        "longest_streak": longest,
+        "last_recorded_date": dates[-1] if dates else None,
     }

@@ -5,17 +5,13 @@
   "scripts": {
     "dev": "next dev --hostname 127.0.0.1 --port 3000",
     "build": "next build",
-    "build:capacitor": "mv src/app/api src/app/_api_disabled && CAPACITOR_BUILD=1 NEXT_PUBLIC_API_BASE=http://127.0.0.1:8000 next build; status=$?; mv src/app/_api_disabled src/app/api; exit $status",
+    "build:capacitor": "mv src/app/api src/app/_api_disabled && CAPACITOR_BUILD=1 next build; status=$?; mv src/app/_api_disabled src/app/api; exit $status",
     "start": "next start --hostname 127.0.0.1 --port 3000",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@astryxdesign/cli": "0.7.36",
-    "@astryxdesign/core": "0.7.36",
-    "@astryxdesign/theme-neutral": "0.7.36",
     "@capacitor/android": "^9.2.1",
-    "@capacitor/cli": "^8.7.2",
     "@capacitor/core": "^9.2.1",
     "lucide-react": "^1.97.0",
     "next": "^16.5.3",
@@ -24,6 +20,7 @@
     "recharts": "^3.11.3"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
