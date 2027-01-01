@@ -226,8 +226,8 @@ export function AppShell({ children }: { children: ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-label="More sections"
-            className="animate-tab-pop fixed right-3 z-50 max-h-[min(60vh,480px)] w-[min(280px,calc(100vw-1.5rem))] overflow-y-auto rounded-2xl border border-[var(--glass-border-bright)] bg-surface-3 p-4 shadow-pop lg:hidden"
-            style={{ bottom: "calc(4.75rem + env(safe-area-inset-bottom))" }}
+            className="animate-tab-pop fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-[24px] border-t border-[var(--glass-border-bright)] bg-surface-3 p-4 shadow-pop lg:hidden"
+            style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
           >
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-display text-lg text-text">More sections</h2>

@@ -42,7 +42,7 @@ export function Modal({ title, subtitle, onClose, children, footer, wide = false
           wide ? "sm:max-w-2xl" : "sm:max-w-lg"
         }`}
       >
-        <header className="flex items-start justify-between gap-4 border-b border-hairline px-6 py-4 sm:px-8 sm:py-5">
+        <header className="flex shrink-0 items-start justify-between gap-4 border-b border-hairline px-6 py-4 sm:px-8 sm:py-5">
           <div className="min-w-0">
             <h2 id={labelledBy} className="font-display text-[24px] leading-tight tracking-[-0.005em] text-text sm:text-[27px]">
               {title}
@@ -60,7 +60,7 @@ export function Modal({ title, subtitle, onClose, children, footer, wide = false
         </header>
         <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-6 py-5 sm:px-8 sm:py-6">{children}</div>
         {footer ? (
-          <footer className="sticky bottom-0 flex flex-wrap items-center justify-end gap-2 border-t border-hairline bg-surface-3 px-6 py-4 sm:px-8">
+          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-hairline bg-surface-3 px-6 py-4 sm:px-8">
             {footer}
           </footer>
         ) : null}

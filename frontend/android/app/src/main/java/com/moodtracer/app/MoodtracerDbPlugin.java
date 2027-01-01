@@ -760,12 +760,12 @@ public class MoodtracerDbPlugin extends Plugin {
             List<String> maxDates = new ArrayList<>();
             List<String> minDates = new ArrayList<>();
 
-            // Bound the scan to the current year: streaks, month/year averages and
-            // extremes all live inside it. Older rows cannot change any result.
+            // Scan all entries. Streaks, totals and best/lowest span every year;
+            // month/year averages are filtered below. (Bounding to one year broke
+            // streaks and all-time stats.)
             Cursor c = db.rawQuery(
-                    "SELECT entry_date, mood_score FROM daily_entries " +
-                            "WHERE entry_date >= ? AND entry_date <= ? ORDER BY entry_date ASC",
-                    new String[]{yStart, yEnd}
+                    "SELECT entry_date, mood_score FROM daily_entries ORDER BY entry_date ASC",
+                    null
             );
             try {
                 while (c.moveToNext()) {
@@ -773,9 +773,10 @@ public class MoodtracerDbPlugin extends Plugin {
                     int s = c.getInt(1);
                     allDates.add(d);
                     if (d.equals(today)) recordedToday = true;
-                    // Scan is year-bounded, so every row belongs to the year window.
-                    yearSum += s;
-                    yearCount++;
+                    if (d.compareTo(yStart) >= 0 && d.compareTo(yEnd) <= 0) {
+                        yearSum += s;
+                        yearCount++;
+                    }
                     if (d.compareTo(mStart) >= 0 && d.compareTo(mEnd) <= 0) {
                         monthSum += s;
                         monthCount++;
