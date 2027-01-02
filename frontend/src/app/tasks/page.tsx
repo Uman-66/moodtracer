@@ -23,7 +23,7 @@ export default function TasksPage() {
   const [view, setView] = useState<{ year: number; month: number } | null>(null);
   const [title, setTitle] = useState("");
   const [adding, setAdding] = useState(false);
-  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [togglingIds, setTogglingIds] = useState<string[]>([]);
   const [deleting, setDeleting] = useState<Task | null>(null);
   const [removing, setRemoving] = useState(false);
 
@@ -38,6 +38,7 @@ export default function TasksPage() {
   const chartYear = today ? Number(today.slice(0, 4)) : null;
   const chartState = useApi(() => (chartYear ? api.listTaskYear(chartYear) : Promise.resolve(null)), [chartYear]);
   const data = state.data;
+  const ready = Boolean(view && data && !state.error);
   const tasks = data?.items ?? [];
   const total = tasks.length;
   const done = tasks.filter((task) => task.is_done).length;
@@ -55,7 +56,7 @@ export default function TasksPage() {
     setAdding(true);
     try {
       await api.createTask(monthKey, clean);
-      setTitle("");
+      setTitle((current) => (current.trim() === clean ? "" : current));
       toast(`Task added for ${monthLabel}`);
       refresh();
     } catch (error) {
@@ -66,15 +67,15 @@ export default function TasksPage() {
   };
 
   const handleToggle = async (task: Task) => {
-    if (togglingId) return;
-    setTogglingId(task.id);
+    if (togglingIds.includes(task.id)) return;
+    setTogglingIds((ids) => [...ids, task.id]);
     try {
       await api.setTaskDone(task.id, !task.is_done);
       refresh();
     } catch (error) {
       toast(errorMessage(error), "error");
     } finally {
-      setTogglingId(null);
+      setTogglingIds((ids) => ids.filter((id) => id !== task.id));
     }
   };
 
@@ -142,33 +143,41 @@ export default function TasksPage() {
           <div>
             <p className="text-[11.5px] text-muted">Progress</p>
             <p className="mt-2 font-display text-[30px] leading-none tabular-nums text-text sm:text-[34px]">
-              {done} of {total} tasks done
+              {ready ? `${done} of ${total} tasks done` : state.error ? "Progress unavailable" : "Loading progress…"}
             </p>
           </div>
           <p className="flex items-center gap-2 font-mono text-[13px] tabular-nums text-text-2">
             <ListChecks size={16} aria-hidden="true" />
-            <span>{percent}%</span>
+            <span>{ready ? `${percent}%` : "—"}</span>
           </p>
         </div>
-        <div
-          role="progressbar"
-          aria-label="Monthly task progress"
-          aria-valuemin={0}
-          aria-valuemax={total}
-          aria-valuenow={done}
-          className="mt-5 h-2.5 w-full overflow-hidden rounded-full bg-surface-2"
-        >
+        {ready ? (
           <div
-            className="h-full rounded-full bg-accent transition-[width] duration-300"
-            style={{ width: `${percent}%` }}
-          />
-        </div>
+            role="progressbar"
+            aria-label="Monthly task progress"
+            aria-valuemin={0}
+            aria-valuemax={Math.max(total, 1)}
+            aria-valuenow={done}
+            className="mt-5 h-2.5 w-full overflow-hidden rounded-full bg-surface-2"
+          >
+            <div
+              className="h-full rounded-full bg-accent transition-[width] duration-300"
+              style={{ width: `${percent}%` }}
+            />
+          </div>
+        ) : (
+          <div className="mt-5 h-2.5 w-full overflow-hidden rounded-full bg-surface-2" aria-hidden="true" />
+        )}
         <p className="mt-3 text-xs text-text-2">
-          {total === 0
-            ? "No tasks yet for this month."
-            : open === 0
-              ? "All tasks for this month are done."
-              : `${open} ${open === 1 ? "task" : "tasks"} still open.`}
+          {!ready
+            ? state.error
+              ? "Task progress could not be loaded for this month."
+              : "Loading this month's tasks…"
+            : total === 0
+              ? "No tasks yet for this month."
+              : open === 0
+                ? "All tasks for this month are done."
+                : `${open} ${open === 1 ? "task" : "tasks"} still open.`}
         </p>
 
         <form onSubmit={handleAdd} className="mt-6 border-t border-hairline pt-5">
@@ -186,7 +195,7 @@ export default function TasksPage() {
               placeholder={`Add a task for ${monthLabel}`}
               className={`${fieldClass} h-10 min-w-0 flex-1 basis-52`}
             />
-            <Button type="submit" loading={adding} disabled={!title.trim() || !monthKey}>
+            <Button type="submit" loading={adding} disabled={!title.trim() || !monthKey || !ready}>
               <Plus size={15} aria-hidden="true" />
               Add task
             </Button>
@@ -223,7 +232,7 @@ export default function TasksPage() {
                     role="checkbox"
                     aria-checked={task.is_done}
                     aria-label={task.is_done ? `Mark "${task.title}" as not done` : `Mark "${task.title}" as done`}
-                    disabled={togglingId === task.id}
+                    disabled={togglingIds.includes(task.id)}
                     onClick={() => void handleToggle(task)}
                     className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] border transition-colors disabled:opacity-50 ${
                       task.is_done

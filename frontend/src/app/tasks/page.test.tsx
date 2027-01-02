@@ -166,4 +166,66 @@ describe("Monthly tasks page", () => {
     expect(await screen.findByText("No tasks for December 2026")).toBeInTheDocument();
     expect(screen.getByText("0 of 0 tasks done")).toBeInTheDocument();
   });
+
+  it("does not report zero progress when the month fails to load", async () => {
+    vi.mocked(api.listTasks).mockRejectedValue(new Error("Database is locked"));
+    renderPage();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Database is locked");
+    expect(screen.queryByText("0 of 0 tasks done")).not.toBeInTheDocument();
+    expect(screen.queryByText("No tasks yet for this month.")).not.toBeInTheDocument();
+    expect(screen.getByText("Progress unavailable")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add task" })).toBeDisabled();
+  });
+
+  it("keeps text typed while the previous task is still saving", async () => {
+    let resolveCreate!: (task: Task) => void;
+    vi.mocked(api.createTask).mockImplementation(
+      () =>
+        new Promise<Task>((resolve) => {
+          resolveCreate = resolve;
+        }),
+    );
+    renderPage();
+    await screen.findByText("1 of 2 tasks done");
+
+    const input = screen.getByLabelText("New task title");
+    fireEvent.change(input, { target: { value: "Walk" } });
+    fireEvent.click(screen.getByRole("button", { name: "Add task" }));
+    await waitFor(() => expect(api.createTask).toHaveBeenCalledWith("2027-01", "Walk"));
+
+    fireEvent.change(input, { target: { value: "Read a chapter" } });
+    resolveCreate({ ...openTask, id: "task-new", title: "Walk" });
+
+    await waitFor(() => expect(input).toHaveValue("Read a chapter"));
+  });
+
+  it("lets a second task be toggled while the first toggle is still saving", async () => {
+    let resolveFirst!: (task: Task) => void;
+    vi.mocked(api.setTaskDone)
+      .mockImplementationOnce(
+        () =>
+          new Promise<Task>((resolve) => {
+            resolveFirst = resolve;
+          }),
+      )
+      .mockResolvedValueOnce({ ...doneTask, is_done: false });
+    renderPage();
+    await screen.findByText("1 of 2 tasks done");
+
+    const openCheckbox = screen.getByRole("checkbox", { name: 'Mark "Buy milk" as done' });
+    const doneCheckbox = screen.getByRole("checkbox", { name: 'Mark "Call the bank" as not done' });
+    fireEvent.click(openCheckbox);
+    await waitFor(() => expect(api.setTaskDone).toHaveBeenCalledWith("task-open", true));
+    expect(openCheckbox).toBeDisabled();
+    expect(doneCheckbox).not.toBeDisabled();
+
+    fireEvent.click(doneCheckbox);
+    await waitFor(() => expect(api.setTaskDone).toHaveBeenCalledWith("task-done", false));
+
+    resolveFirst({ ...openTask, is_done: true });
+    await waitFor(() =>
+      expect(screen.getByRole("checkbox", { name: 'Mark "Buy milk" as done' })).not.toBeDisabled(),
+    );
+  });
 });
