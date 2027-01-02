@@ -16,7 +16,7 @@ function TrendTooltip({ active, payload }: TrendTooltipProps) {
   if (!point) return null;
   const mood = getMood(point.mood_score);
   return (
-    <div className="rounded-[10px] border border-border-strong bg-surface-3 px-3 py-2.5 text-xs">
+    <div className="relative rounded-[10px] border border-border-strong bg-surface-3 px-3 py-2.5 text-xs">
       <p className="font-medium text-text">{formatLong(point.date)}</p>
       <p className="mt-1.5 flex items-center gap-2 text-text-2">
         <span

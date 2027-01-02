@@ -13,7 +13,7 @@ function DistTooltip({ active, payload }: DistTooltipProps) {
   const level = active ? payload?.[0]?.payload : undefined;
   if (!level) return null;
   return (
-    <div className="rounded-[10px] border border-border-strong bg-surface-3 px-3 py-2.5 text-xs">
+    <div className="relative rounded-[10px] border border-border-strong bg-surface-3 px-3 py-2.5 text-xs">
       <p className="font-medium text-text">
         {level.label}, {level.score} of 10
       </p>

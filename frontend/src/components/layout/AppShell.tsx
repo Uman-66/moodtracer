@@ -196,55 +196,51 @@ export function AppShell({ children }: { children: ReactNode }) {
               </Link>
             );
           })}
-          <button
-            type="button"
-            aria-label="More sections"
-            aria-expanded={moreOpen}
-            aria-controls="mobile-more-sections"
-            aria-pressed={moreActive || moreOpen}
-            onClick={() => setMoreOpen((open) => !open)}
-            className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-[14px] px-1 text-[10px] leading-tight transition-[background-color,color] duration-200 ${
-              moreActive || moreOpen ? "bg-accent-soft text-text" : "text-muted hover:bg-[var(--hover-surface)] hover:text-text-2"
-            }`}
-          >
-            <MoreHorizontal size={18} aria-hidden="true" />
-            <span>More</span>
-          </button>
+          <div className="relative">
+            <button
+              type="button"
+              aria-label="More sections"
+              aria-expanded={moreOpen}
+              aria-controls="mobile-more-sections"
+              aria-pressed={moreActive || moreOpen}
+              onClick={() => setMoreOpen((open) => !open)}
+              className={`flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-[14px] px-1 text-[10px] leading-tight transition-[background-color,color] duration-200 ${
+                moreActive || moreOpen ? "bg-accent-soft text-text" : "text-muted hover:bg-[var(--hover-surface)] hover:text-text-2"
+              }`}
+            >
+              <MoreHorizontal size={18} aria-hidden="true" />
+              <span>More</span>
+            </button>
+            {moreOpen ? (
+              <div
+                id="mobile-more-sections"
+                role="dialog"
+                aria-label="More sections"
+                className="animate-tab-pop absolute bottom-[calc(100%+0.6rem)] right-0 z-50 w-60 max-h-[60vh] overflow-y-auto rounded-[18px] border border-[var(--glass-border-bright)] bg-surface-3 p-2 shadow-pop"
+              >
+                <nav aria-label="More sections" className="flex flex-col gap-0.5">
+                  {moreItems.map((item) => (
+                    <NavLink
+                      key={item.href}
+                      item={item}
+                      active={pathname === item.href}
+                      onNavigate={() => setMoreOpen(false)}
+                    />
+                  ))}
+                </nav>
+              </div>
+            ) : null}
+          </div>
         </div>
       </nav>
 
       {moreOpen ? (
-        <>
-          <button
-            type="button"
-            aria-label="Close more sections"
-            className="fixed inset-0 z-40 bg-black/30 lg:hidden"
-            onClick={() => setMoreOpen(false)}
-          />
-          <div
-            id="mobile-more-sections"
-            role="dialog"
-            aria-modal="true"
-            aria-label="More sections"
-            className="animate-tab-pop fixed inset-x-0 bottom-0 z-50 max-h-[70vh] overflow-y-auto rounded-t-[24px] border-t border-[var(--glass-border-bright)] bg-surface-3 p-4 shadow-pop lg:hidden"
-            style={{ paddingBottom: "calc(1rem + env(safe-area-inset-bottom))" }}
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-display text-lg text-text">More sections</h2>
-              <span className="font-mono text-[10px] text-muted">v{APP_VERSION}</span>
-            </div>
-            <nav aria-label="More sections" className="grid grid-cols-2 gap-1">
-              {moreItems.map((item) => (
-                <NavLink
-                  key={item.href}
-                  item={item}
-                  active={pathname === item.href}
-                  onNavigate={() => setMoreOpen(false)}
-                />
-              ))}
-            </nav>
-          </div>
-        </>
+        <button
+          type="button"
+          aria-label="Close more sections"
+          className="fixed inset-0 z-40 lg:hidden"
+          onClick={() => setMoreOpen(false)}
+        />
       ) : null}
 
       <div className="lg:pl-56">

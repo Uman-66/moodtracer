@@ -114,6 +114,18 @@ export default function SettingsPage() {
     }
   };
 
+  const newMoodEntries = pending ? pending.preview.new_entries : 0;
+  const newProdEntries = pending ? (pending.preview.new_productivity_entries ?? 0) : 0;
+  const newImportCount = newMoodEntries + newProdEntries + (pending ? pending.preview.new_tags : 0);
+  const newImportLabel =
+    newMoodEntries > 0 && newProdEntries > 0
+      ? `${newMoodEntries} mood and ${newProdEntries} productivity entries`
+      : newMoodEntries > 0
+        ? `${newMoodEntries} ${newMoodEntries === 1 ? "entry" : "entries"}`
+        : newProdEntries > 0
+          ? `${newProdEntries} productivity ${newProdEntries === 1 ? "entry" : "entries"}`
+          : "";
+
   const handleImport = async () => {
     if (!pending) return;
     setImporting(true);
@@ -230,9 +242,12 @@ export default function SettingsPage() {
               <Button variant="secondary" onClick={() => setPending(null)} disabled={importing}>
                 Cancel
               </Button>
-              <Button onClick={() => void handleImport()} loading={importing} disabled={pending.preview.total_entries === 0}>
-                Save {pending.preview.new_entries}{" "}
-                {pending.preview.new_entries === 1 ? "entry" : "entries"} to app
+              <Button onClick={() => void handleImport()} loading={importing} disabled={newImportCount === 0}>
+                {newMoodEntries + newProdEntries > 0
+                  ? `Save ${newImportLabel} to app`
+                  : pending.preview.new_tags > 0
+                    ? `Save ${pending.preview.new_tags} ${pending.preview.new_tags === 1 ? "tag" : "tags"} to app`
+                    : "Nothing new to save"}
               </Button>
             </>
           }

@@ -2,6 +2,7 @@
 
 import { X } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 interface ModalProps {
   title: string;
@@ -27,7 +28,9 @@ export function Modal({ title, subtitle, onClose, children, footer, wide = false
     };
   }, [onClose]);
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <div
       className="fixed inset-0 z-[60] flex items-end justify-center bg-[#08121b]/75 p-0 sm:items-center sm:p-5"
       onMouseDown={(event) => {
@@ -38,7 +41,7 @@ export function Modal({ title, subtitle, onClose, children, footer, wide = false
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className={`animate-tab-pop flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[24px] border border-[var(--glass-border-bright)] bg-surface-3 shadow-pop sm:rounded-[24px] ${
+        className={`animate-tab-pop relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[24px] border border-[var(--glass-border-bright)] bg-surface-3 shadow-pop sm:rounded-[24px] ${
           wide ? "sm:max-w-2xl" : "sm:max-w-lg"
         }`}
       >
@@ -60,11 +63,12 @@ export function Modal({ title, subtitle, onClose, children, footer, wide = false
         </header>
         <div className="scrollbar-thin min-h-0 flex-1 overflow-y-auto px-6 py-5 sm:px-8 sm:py-6">{children}</div>
         {footer ? (
-          <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-hairline bg-surface-3 px-6 py-4 sm:px-8">
+          <footer className="relative flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-hairline bg-surface-3 px-6 py-4 sm:px-8">
             {footer}
           </footer>
         ) : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

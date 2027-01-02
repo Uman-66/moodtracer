@@ -394,10 +394,11 @@ body::before {
   color: #17324F;
 }
 
-/* Top-edge highlight and soft top-left reflection for glass surfaces. */
+/* Top-edge highlight and soft top-left reflection for glass surfaces.
+   Do not set `position` on .bg-surface-3 here: this rule is unlayered and would
+   override Tailwind position utilities (absolute/fixed) on the same element. */
 .glass-card,
-.glass-spotlight,
-.bg-surface-3 {
+.glass-spotlight {
   position: relative;
 }
 
@@ -547,7 +548,7 @@ input[type="date"] {
 }
 
 .animate-page-in {
-  animation: page-in 320ms var(--ease-out) both;
+  animation: page-in 320ms var(--ease-out);
 }
 
 @keyframes tab-pop {
