@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Briefcase, CalendarDays, Home, MoreHorizontal } from "lucide-react";
+import { BookOpen, Briefcase, CalendarDays, Home, ListChecks, MoreHorizontal } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -15,6 +15,7 @@ interface NavItem {
 
 export const NAV_ITEMS: NavItem[] = [
   { href: "/", label: "Overview" },
+  { href: "/tasks", label: "Tasks" },
   { href: "/productivity", label: "Productivity" },
   { href: "/productivity/journal", label: "Productivity journal" },
   { href: "/daily", label: "Daily" },
@@ -28,6 +29,7 @@ export const NAV_ITEMS: NavItem[] = [
 
 const MOBILE_PRIMARY_ITEMS = [
   { href: "/", label: "Home", Icon: Home },
+  { href: "/tasks", label: "Tasks", Icon: ListChecks },
   { href: "/productivity", label: "Productivity", Icon: Briefcase },
   { href: "/yearly", label: "Year", Icon: CalendarDays },
   { href: "/journal", label: "Journal", Icon: BookOpen },
@@ -179,7 +181,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-label="Bottom navigation"
         className="fixed inset-x-0 bottom-0 z-50 border-t border-hairline bg-sidebar px-1 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-12px_40px_-22px_rgba(40,90,150,0.45)]  lg:hidden"
       >
-        <div className="mx-auto grid max-w-lg grid-cols-5">
+        <div className="mx-auto grid max-w-lg grid-cols-6">
           {MOBILE_PRIMARY_ITEMS.map(({ href, label, Icon }) => {
             const active = isPrimaryActive(href);
             return (
@@ -187,7 +189,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 key={href}
                 href={href}
                 aria-current={active ? "page" : undefined}
-                className={`flex min-h-12 flex-col items-center justify-center gap-0.5 rounded-[14px] px-1 text-[10px] leading-tight transition-[background-color,color] duration-200 ${
+                className={`flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 rounded-[14px] px-0.5 text-[9.5px] leading-tight transition-[background-color,color] duration-200 ${
                   active ? "bg-accent-soft text-text" : "text-muted hover:bg-[var(--hover-surface)] hover:text-text-2"
                 }`}
               >
@@ -204,7 +206,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               aria-controls="mobile-more-sections"
               aria-pressed={moreActive || moreOpen}
               onClick={() => setMoreOpen((open) => !open)}
-              className={`flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-[14px] px-1 text-[10px] leading-tight transition-[background-color,color] duration-200 ${
+              className={`flex min-h-12 min-w-0 w-full flex-col items-center justify-center gap-0.5 rounded-[14px] px-0.5 text-[9.5px] leading-tight transition-[background-color,color] duration-200 ${
                 moreActive || moreOpen ? "bg-accent-soft text-text" : "text-muted hover:bg-[var(--hover-surface)] hover:text-text-2"
               }`}
             >

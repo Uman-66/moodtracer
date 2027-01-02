@@ -111,15 +111,24 @@ export default function SettingsPage() {
 
   const newMoodEntries = pending ? pending.preview.new_entries : 0;
   const newProdEntries = pending ? (pending.preview.new_productivity_entries ?? 0) : 0;
-  const newImportCount = newMoodEntries + newProdEntries + (pending ? pending.preview.new_tags : 0);
+  const newTasks = pending ? (pending.preview.new_tasks ?? 0) : 0;
+  const totalTasksInBackup = pending ? (pending.preview.total_tasks ?? 0) : 0;
+  const existingTasksInBackup = pending ? (pending.preview.existing_tasks ?? 0) : 0;
+  const newImportCount = newMoodEntries + newProdEntries + newTasks + (pending ? pending.preview.new_tags : 0);
+  const newImportLabelParts: string[] = [];
+  if (newMoodEntries > 0) {
+    newImportLabelParts.push(`${newMoodEntries} ${newMoodEntries === 1 ? "entry" : "entries"}`);
+  }
+  if (newProdEntries > 0) {
+    newImportLabelParts.push(`${newProdEntries} productivity ${newProdEntries === 1 ? "entry" : "entries"}`);
+  }
+  if (newTasks > 0) {
+    newImportLabelParts.push(`${newTasks} ${newTasks === 1 ? "task" : "tasks"}`);
+  }
   const newImportLabel =
-    newMoodEntries > 0 && newProdEntries > 0
-      ? `${newMoodEntries} mood and ${newProdEntries} productivity entries`
-      : newMoodEntries > 0
-        ? `${newMoodEntries} ${newMoodEntries === 1 ? "entry" : "entries"}`
-        : newProdEntries > 0
-          ? `${newProdEntries} productivity ${newProdEntries === 1 ? "entry" : "entries"}`
-          : "";
+    newImportLabelParts.length > 1
+      ? `${newImportLabelParts.slice(0, -1).join(", ")} and ${newImportLabelParts[newImportLabelParts.length - 1]}`
+      : (newImportLabelParts[0] ?? "");
 
   const handleImport = async () => {
     if (!pending) return;
@@ -136,6 +145,10 @@ export default function SettingsPage() {
       }
       if (result.created_tags > 0) {
         added.push(`${result.created_tags} ${result.created_tags === 1 ? "tag" : "tags"}`);
+      }
+      const createdTasks = result.created_tasks ?? 0;
+      if (createdTasks > 0) {
+        added.push(`${createdTasks} ${createdTasks === 1 ? "task" : "tasks"}`);
       }
       toast(added.length ? `Import complete: ${added.join(", ")} added.` : "Import complete: nothing new to add.");
       setPending(null);
@@ -196,7 +209,7 @@ export default function SettingsPage() {
             <div>
               <h3 className="text-[13px] font-medium text-text">Export</h3>
               <p className="mb-4 mt-1.5 text-xs leading-relaxed text-text-2">
-                JSON includes mood entries, productivity entries, tags and their links. Existing dates are always kept unchanged during import.
+                JSON includes mood entries, productivity entries, tasks, tags and their links. Existing entries and tasks are always kept unchanged during import.
               </p>
               <div className="flex flex-wrap gap-2">
                 <button type="button" onClick={() => void handleExport("json")} className={linkButtonClass}>
@@ -249,7 +262,7 @@ export default function SettingsPage() {
                 Cancel
               </Button>
               <Button onClick={() => void handleImport()} loading={importing} disabled={newImportCount === 0}>
-                {newMoodEntries + newProdEntries > 0
+                {newImportLabel
                   ? `Save ${newImportLabel} to app`
                   : pending.preview.new_tags > 0
                     ? `Save ${pending.preview.new_tags} ${pending.preview.new_tags === 1 ? "tag" : "tags"} to app`
@@ -264,9 +277,17 @@ export default function SettingsPage() {
               {pending.preview.total_entries === 1 ? "entry" : "entries"}
               {pending.preview.first_date && pending.preview.last_date
                 ? ` from ${pending.preview.first_date} to ${pending.preview.last_date}`
-                : ""}{" "}
-              and <span className="font-semibold text-text">{pending.preview.total_tags}</span>{" "}
-              {pending.preview.total_tags === 1 ? "tag" : "tags"}. Nothing has been saved yet.
+                : ""},{" "}
+              <span className="font-semibold text-text">{pending.preview.total_tags}</span>{" "}
+              {pending.preview.total_tags === 1 ? "tag" : "tags"}
+              {totalTasksInBackup > 0 ? (
+                <>
+                  {" "}
+                  and <span className="font-semibold text-text">{totalTasksInBackup}</span>{" "}
+                  {totalTasksInBackup === 1 ? "task" : "tasks"}
+                </>
+              ) : null}
+              . Nothing has been saved yet.
             </p>
             <ul className="space-y-2.5 rounded-[12px] bg-surface-2/50 p-5 text-[13px]">
               <li className="flex justify-between gap-3">
@@ -297,12 +318,33 @@ export default function SettingsPage() {
                   </li>
                 </>
               ) : null}
+              {totalTasksInBackup > 0 ? (
+                <>
+                  <li className="flex justify-between gap-3">
+                    <span className="text-text-2">New tasks to add</span>
+                    <span className="font-semibold tabular-nums text-text">{newTasks}</span>
+                  </li>
+                  <li className="flex justify-between gap-3">
+                    <span className="text-text-2">Tasks that already exist (kept as they are)</span>
+                    <span className="font-semibold tabular-nums text-text">{existingTasksInBackup}</span>
+                  </li>
+                </>
+              ) : null}
             </ul>
 
             <p className="text-xs text-muted">
-              {pending.preview.existing_entries > 0
-                ? `${pending.preview.existing_entries} existing ${pending.preview.existing_entries === 1 ? "date is" : "dates are"} skipped.`
-                : "No existing dates conflict with this backup."}
+              {pending.preview.existing_entries > 0 || existingTasksInBackup > 0
+                ? [
+                    pending.preview.existing_entries > 0
+                      ? `${pending.preview.existing_entries} existing ${pending.preview.existing_entries === 1 ? "date is" : "dates are"} skipped`
+                      : null,
+                    existingTasksInBackup > 0
+                      ? `${existingTasksInBackup} existing ${existingTasksInBackup === 1 ? "task is" : "tasks are"} skipped`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(", ") + "."
+                : "No existing dates or tasks conflict with this backup."}
             </p>
           </div>
         </Modal>

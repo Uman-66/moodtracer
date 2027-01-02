@@ -16,6 +16,8 @@ import type {
   Summary,
   Tag,
   TagWithCount,
+  Task,
+  TaskList,
   Trends,
   WeekCalendar,
   WeekStart,
@@ -203,6 +205,24 @@ export const api = {
     isNativeDbAvailable()
       ? nativeCall(() => getNativeDb().deleteTag({ id }))
       : request<void>(`/tags/${id}`, { method: "DELETE" }),
+
+  // Tasks (monthly list, editable)
+  listTasks: (month: string) =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().listTasks({ month }))
+      : request<TaskList>(`/tasks${qs({ month })}`),
+  createTask: (month: string, title: string) =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().createTask({ month, title }))
+      : request<Task>("/tasks", { method: "POST", body: body({ month, title }) }),
+  setTaskDone: (id: string, isDone: boolean) =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().setTaskDone({ id, is_done: isDone }))
+      : request<Task>(`/tasks/${id}`, { method: "PUT", body: body({ is_done: isDone }) }),
+  deleteTask: (id: string) =>
+    isNativeDbAvailable()
+      ? nativeCall(() => getNativeDb().deleteTask({ id }))
+      : request<void>(`/tasks/${id}`, { method: "DELETE" }),
 
   // Data
   previewImport: (backup: BackupFile) =>

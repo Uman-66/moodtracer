@@ -236,12 +236,35 @@ export interface BackupProductivityEntry {
   notes?: string | null;
 }
 
+export interface Task {
+  id: string;
+  /** Month key in YYYY-MM form. */
+  month: string;
+  title: string;
+  is_done: boolean;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TaskList {
+  month: string;
+  items: Task[];
+}
+
+export interface BackupTask {
+  month: string;
+  title: string;
+  is_done?: boolean;
+}
+
 export interface BackupFile {
   version: number;
   exported_at?: string | null;
   tags?: BackupTag[];
   entries: BackupEntry[];
   productivity_entries?: BackupProductivityEntry[];
+  tasks?: BackupTask[];
 }
 
 export interface ImportPreview {
@@ -256,6 +279,9 @@ export interface ImportPreview {
   total_productivity_entries?: number;
   new_productivity_entries?: number;
   existing_productivity_entries?: number;
+  total_tasks?: number;
+  new_tasks?: number;
+  existing_tasks?: number;
 }
 
 export interface ImportResult {
@@ -266,4 +292,6 @@ export interface ImportResult {
   created_tags: number;
   created_productivity_entries?: number;
   skipped_productivity_entries?: number;
+  created_tasks?: number;
+  skipped_tasks?: number;
 }

@@ -16,6 +16,8 @@ import type {
   Summary,
   Tag,
   TagWithCount,
+  Task,
+  TaskList,
   Trends,
   WeekCalendar,
   WeekStart,
@@ -59,6 +61,10 @@ export interface MoodtracerDbNative {
     title: string | null;
     notes: string | null;
   }): Promise<ProductivityEntry>;
+  listTasks(params: { month: string }): Promise<TaskList>;
+  createTask(payload: { month: string; title: string }): Promise<Task>;
+  setTaskDone(payload: { id: string; is_done: boolean }): Promise<Task>;
+  deleteTask(payload: { id: string }): Promise<void>;
   exportData(params: { format: "json" | "csv" }): Promise<ExportPayload>;
   saveExport(params: { filename: string; mimeType: string; content: string }): Promise<SaveExportResult>;
   previewImport(backup: BackupFile): Promise<ImportPreview>;

@@ -74,6 +74,7 @@ public class MoodtracerDbPlugin extends Plugin {
     private static final TimeZone UTC = TimeZone.getTimeZone("UTC");
     private static final Pattern HEX_COLOR = Pattern.compile("^#[0-9A-Fa-f]{6}$");
     private static final Pattern ISO_DATE = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}$");
+    private static final Pattern ISO_MONTH = Pattern.compile("^\\d{4}-\\d{2}$");
     private static final int MAX_TITLE = 200;
     private static final int MAX_NOTES = 100_000;
     private static final int MIN_YEAR = 1900;
@@ -224,6 +225,22 @@ public class MoodtracerDbPlugin extends Plugin {
             );
             db.execSQL("CREATE INDEX IF NOT EXISTS ix_daily_entry_tags_entry_id ON daily_entry_tags (daily_entry_id)");
             db.execSQL("CREATE INDEX IF NOT EXISTS ix_daily_entry_tags_tag_id ON daily_entry_tags (tag_id)");
+
+            // Monthly tasks are an editable working list (no immutability triggers).
+            db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS tasks (" +
+                            "id CHAR(32) NOT NULL, " +
+                            "month CHAR(7) NOT NULL, " +
+                            "title TEXT NOT NULL, " +
+                            "is_done INTEGER NOT NULL DEFAULT 0, " +
+                            "completed_at DATETIME, " +
+                            "created_at DATETIME NOT NULL, " +
+                            "updated_at DATETIME NOT NULL, " +
+                            "PRIMARY KEY (id), " +
+                            "CONSTRAINT ck_tasks_is_done CHECK (is_done IN (0, 1))" +
+                            ")"
+            );
+            db.execSQL("CREATE INDEX IF NOT EXISTS ix_tasks_month ON tasks (month)");
 
             // Immutability triggers matching backend/app/immutability.py
             db.execSQL(
@@ -1146,6 +1163,110 @@ public class MoodtracerDbPlugin extends Plugin {
     }
 
     // ---------------------------------------------------------------------
+    // Monthly Tasks (Editable list stored in moodtracer.db)
+    // ---------------------------------------------------------------------
+
+    @PluginMethod
+    public void listTasks(PluginCall call) {
+        runAsync(call, () -> {
+            String month = validateMonth(requireString(call.getData(), "month"));
+            JSArray items = new JSArray();
+            Cursor c = getMoodDb().rawQuery(
+                    "SELECT id, month, title, is_done, completed_at, created_at, updated_at " +
+                            "FROM tasks WHERE month = ? ORDER BY is_done ASC, created_at ASC, lower(title) ASC",
+                    new String[]{month}
+            );
+            try {
+                while (c.moveToNext()) {
+                    items.put(taskRowToJson(c));
+                }
+            } finally {
+                c.close();
+            }
+            JSObject out = new JSObject();
+            out.put("month", month);
+            out.put("items", items);
+            return out;
+        });
+    }
+
+    @PluginMethod
+    public void createTask(PluginCall call) {
+        runAsync(call, () -> {
+            JSObject data = call.getData();
+            String month = validateMonth(requireString(data, "month"));
+            String title = cleanText(requireString(data, "title"), MAX_TITLE);
+            if (title == null) throw new ApiException(400, "'title' is required");
+            String rawId = newDbId();
+            String now = nowUtcDbString();
+            getMoodDb().execSQL(
+                    "INSERT INTO tasks (id, month, title, is_done, completed_at, created_at, updated_at) " +
+                            "VALUES (?, ?, ?, 0, NULL, ?, ?)",
+                    new Object[]{rawId, month, title, now, now}
+            );
+            JSObject out = new JSObject();
+            out.put("id", fromDbId(rawId));
+            out.put("month", month);
+            out.put("title", title);
+            out.put("is_done", false);
+            out.put("completed_at", JSONObject.NULL);
+            out.put("created_at", formatTimestamp(now));
+            out.put("updated_at", formatTimestamp(now));
+            return out;
+        });
+    }
+
+    @PluginMethod
+    public void setTaskDone(PluginCall call) {
+        runAsync(call, () -> {
+            JSObject data = call.getData();
+            String dbTaskId = toDbId(requireString(data, "id"));
+            if (!data.has("is_done") || data.isNull("is_done")) {
+                throw new ApiException(400, "'is_done' is required");
+            }
+            boolean done = data.getBoolean("is_done");
+            SQLiteDatabase db = getMoodDb();
+            String now = nowUtcDbString();
+            db.beginTransactionNonExclusive();
+            try {
+                if (queryInt(db, "SELECT COUNT(*) FROM tasks WHERE id = ?", new String[]{dbTaskId}) == 0) {
+                    throw new ApiException(404, "Task not found");
+                }
+                db.execSQL(
+                        "UPDATE tasks SET is_done = ?, completed_at = ?, updated_at = ? WHERE id = ?",
+                        new Object[]{done ? 1 : 0, done ? now : null, now, dbTaskId}
+                );
+                db.setTransactionSuccessful();
+            } finally {
+                db.endTransaction();
+            }
+            Cursor c = db.rawQuery(
+                    "SELECT id, month, title, is_done, completed_at, created_at, updated_at FROM tasks WHERE id = ?",
+                    new String[]{dbTaskId}
+            );
+            try {
+                if (!c.moveToNext()) throw new ApiException(404, "Task not found");
+                return taskRowToJson(c);
+            } finally {
+                c.close();
+            }
+        });
+    }
+
+    @PluginMethod
+    public void deleteTask(PluginCall call) {
+        runAsync(call, () -> {
+            String dbTaskId = toDbId(requireString(call.getData(), "id"));
+            SQLiteDatabase db = getMoodDb();
+            if (queryInt(db, "SELECT COUNT(*) FROM tasks WHERE id = ?", new String[]{dbTaskId}) == 0) {
+                throw new ApiException(404, "Task not found");
+            }
+            db.execSQL("DELETE FROM tasks WHERE id = ?", new Object[]{dbTaskId});
+            return new JSObject();
+        });
+    }
+
+    // ---------------------------------------------------------------------
     // Productivity Entries (Separate productivity.db)
     // ---------------------------------------------------------------------
 
@@ -1350,6 +1471,24 @@ public class MoodtracerDbPlugin extends Plugin {
             }
             root.put("entries", entriesArr);
 
+            JSONArray tasksArr = new JSONArray();
+            Cursor tk = mDb.rawQuery(
+                    "SELECT month, title, is_done FROM tasks ORDER BY month ASC, created_at ASC, lower(title) ASC",
+                    null
+            );
+            try {
+                while (tk.moveToNext()) {
+                    JSONObject to = new JSONObject();
+                    to.put("month", tk.getString(0));
+                    to.put("title", tk.getString(1));
+                    to.put("is_done", tk.getInt(2) != 0);
+                    tasksArr.put(to);
+                }
+            } finally {
+                tk.close();
+            }
+            root.put("tasks", tasksArr);
+
             JSONArray prodArr = new JSONArray();
             Cursor pc = getProdDb().rawQuery(
                     "SELECT entry_date, score, title, notes FROM productivity_entries ORDER BY entry_date ASC",
@@ -1527,6 +1666,13 @@ public class MoodtracerDbPlugin extends Plugin {
                 else newProd++;
             }
 
+            Set<String> existingTaskKeys = queryTaskKeys(mDb);
+            int newTasks = 0, existingTasks = 0;
+            for (BackupTaskItem t : backup.tasks) {
+                if (existingTaskKeys.contains(taskKey(t.month, t.title))) existingTasks++;
+                else newTasks++;
+            }
+
             JSObject out = new JSObject();
             out.put("total_entries", backup.entries.size());
             out.put("total_tags", backup.wantedTags.size());
@@ -1539,6 +1685,9 @@ public class MoodtracerDbPlugin extends Plugin {
             out.put("total_productivity_entries", backup.productivityEntries.size());
             out.put("new_productivity_entries", newProd);
             out.put("existing_productivity_entries", existingProd);
+            out.put("total_tasks", backup.tasks.size());
+            out.put("new_tasks", newTasks);
+            out.put("existing_tasks", existingTasks);
             return out;
         });
     }
@@ -1552,6 +1701,7 @@ public class MoodtracerDbPlugin extends Plugin {
 
             int createdTags = 0, createdEntries = 0, skippedEntries = 0;
             int createdProd = 0, skippedProd = 0;
+            int createdTasks = 0, skippedTasks = 0;
             String now = nowUtcDbString();
 
             mDb.beginTransactionNonExclusive();
@@ -1559,6 +1709,7 @@ public class MoodtracerDbPlugin extends Plugin {
             SQLiteStatement insertTagStmt = null;
             SQLiteStatement insertEntryStmt = null;
             SQLiteStatement insertEntryTagStmt = null;
+            SQLiteStatement insertTaskStmt = null;
             SQLiteStatement insertProdStmt = null;
             try {
                 Map<String, String> tagIdsByKey = new HashMap<>();
@@ -1629,6 +1780,31 @@ public class MoodtracerDbPlugin extends Plugin {
                     createdEntries++;
                 }
 
+                Set<String> existingTaskKeys = queryTaskKeys(mDb);
+                insertTaskStmt = mDb.compileStatement(
+                        "INSERT INTO tasks (id, month, title, is_done, completed_at, created_at, updated_at) " +
+                                "VALUES (?, ?, ?, ?, ?, ?, ?)"
+                );
+                for (BackupTaskItem item : backup.tasks) {
+                    String key = taskKey(item.month, item.title);
+                    if (existingTaskKeys.contains(key)) {
+                        skippedTasks++;
+                        continue;
+                    }
+                    insertTaskStmt.clearBindings();
+                    insertTaskStmt.bindString(1, newDbId());
+                    insertTaskStmt.bindString(2, item.month);
+                    insertTaskStmt.bindString(3, item.title);
+                    insertTaskStmt.bindLong(4, item.isDone ? 1 : 0);
+                    if (item.isDone) insertTaskStmt.bindString(5, now);
+                    else insertTaskStmt.bindNull(5);
+                    insertTaskStmt.bindString(6, now);
+                    insertTaskStmt.bindString(7, now);
+                    insertTaskStmt.executeInsert();
+                    existingTaskKeys.add(key);
+                    createdTasks++;
+                }
+
                 Set<String> existingProdDates = queryStringSet(pDb, "SELECT entry_date FROM productivity_entries");
                 insertProdStmt = pDb.compileStatement(
                         "INSERT INTO productivity_entries (id, entry_date, score, title, notes, created_at, updated_at) " +
@@ -1660,6 +1836,7 @@ public class MoodtracerDbPlugin extends Plugin {
                 throw new ApiException(409, "Import conflicted with existing data. Nothing was changed.");
             } finally {
                 closeQuietly(insertProdStmt);
+                closeQuietly(insertTaskStmt);
                 closeQuietly(insertEntryTagStmt);
                 closeQuietly(insertEntryStmt);
                 closeQuietly(insertTagStmt);
@@ -1675,6 +1852,8 @@ public class MoodtracerDbPlugin extends Plugin {
             out.put("created_tags", createdTags);
             out.put("created_productivity_entries", createdProd);
             out.put("skipped_productivity_entries", skippedProd);
+            out.put("created_tasks", createdTasks);
+            out.put("skipped_tasks", skippedTasks);
             return out;
         });
     }
@@ -1812,6 +1991,35 @@ public class MoodtracerDbPlugin extends Plugin {
         obj.put("created_at", formatTimestamp(e.createdAt));
         obj.put("updated_at", formatTimestamp(e.updatedAt));
         return obj;
+    }
+
+    private static JSObject taskRowToJson(Cursor c) {
+        JSObject obj = new JSObject();
+        obj.put("id", fromDbId(c.getString(0)));
+        obj.put("month", c.getString(1));
+        obj.put("title", c.getString(2));
+        obj.put("is_done", c.getInt(3) != 0);
+        obj.put("completed_at", c.isNull(4) ? JSONObject.NULL : formatTimestamp(c.getString(4)));
+        obj.put("created_at", formatTimestamp(c.getString(5)));
+        obj.put("updated_at", formatTimestamp(c.getString(6)));
+        return obj;
+    }
+
+    private static String taskKey(String month, String title) {
+        return month + "|" + title.toLowerCase(Locale.ROOT);
+    }
+
+    private static Set<String> queryTaskKeys(SQLiteDatabase db) {
+        Set<String> keys = new HashSet<>();
+        Cursor c = db.rawQuery("SELECT month, title FROM tasks", null);
+        try {
+            while (c.moveToNext()) {
+                keys.add(taskKey(c.getString(0), c.getString(1)));
+            }
+        } finally {
+            c.close();
+        }
+        return keys;
     }
 
     private static JSObject prodRowToJson(Cursor c) {
@@ -2068,12 +2276,41 @@ public class MoodtracerDbPlugin extends Plugin {
             }
         }
 
-        return new BackupData(wantedTags, entries, prodEntries);
+        List<BackupTaskItem> tasks = new ArrayList<>();
+        Set<String> seenTaskKeys = new HashSet<>();
+        JSONArray rawTasks = backupObj.optJSONArray("tasks");
+        if (rawTasks != null) {
+            for (int i = 0; i < rawTasks.length(); i++) {
+                JSONObject to = rawTasks.getJSONObject(i);
+                String month = validateMonth(requireString(to, "month"));
+                String title = cleanText(requireString(to, "title"), MAX_TITLE);
+                if (title == null) throw new ApiException(400, "'title' is required");
+                boolean done = to.optBoolean("is_done", false);
+                String key = taskKey(month, title);
+                if (seenTaskKeys.add(key)) {
+                    tasks.add(new BackupTaskItem(month, title, done));
+                }
+            }
+        }
+
+        return new BackupData(wantedTags, entries, prodEntries, tasks);
     }
 
     // ---------------------------------------------------------------------
     // Date, UUID, String & Math Helpers (API 24-safe, UTC-pure)
     // ---------------------------------------------------------------------
+
+    private static String validateMonth(String raw) throws ApiException {
+        if (raw == null || !ISO_MONTH.matcher(raw).matches()) {
+            throw new ApiException(400, "Invalid month format: expected YYYY-MM");
+        }
+        int y = Integer.parseInt(raw.substring(0, 4));
+        int m = Integer.parseInt(raw.substring(5, 7));
+        if (y < MIN_YEAR || y > MAX_YEAR || m < 1 || m > 12) {
+            throw new ApiException(400, "Invalid month: " + raw);
+        }
+        return raw;
+    }
 
     private static String validateDate(String raw) throws ApiException {
         if (raw == null || !ISO_DATE.matcher(raw).matches()) {
@@ -2388,15 +2625,29 @@ public class MoodtracerDbPlugin extends Plugin {
         }
     }
 
+    private static class BackupTaskItem {
+        final String month;
+        final String title;
+        final boolean isDone;
+
+        BackupTaskItem(String month, String title, boolean isDone) {
+            this.month = month;
+            this.title = title;
+            this.isDone = isDone;
+        }
+    }
+
     private static class BackupData {
         final Map<String, TagPair> wantedTags;
         final List<BackupEntryItem> entries;
         final List<BackupProdItem> productivityEntries;
+        final List<BackupTaskItem> tasks;
 
-        BackupData(Map<String, TagPair> wantedTags, List<BackupEntryItem> entries, List<BackupProdItem> productivityEntries) {
+        BackupData(Map<String, TagPair> wantedTags, List<BackupEntryItem> entries, List<BackupProdItem> productivityEntries, List<BackupTaskItem> tasks) {
             this.wantedTags = wantedTags;
             this.entries = entries;
             this.productivityEntries = productivityEntries;
+            this.tasks = tasks;
         }
     }
 

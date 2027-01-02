@@ -43,6 +43,7 @@ describe("AppShell navigation", () => {
     renderShell();
     const bottomNav = screen.getByRole("navigation", { name: "Bottom navigation" });
     expect(within(bottomNav).getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
+    expect(within(bottomNav).getByRole("link", { name: "Tasks" })).toHaveAttribute("href", "/tasks");
     expect(within(bottomNav).getByRole("link", { name: "Productivity" })).toHaveAttribute("href", "/productivity");
     expect(within(bottomNav).getByRole("link", { name: "Year" })).toHaveAttribute("href", "/yearly");
     expect(within(bottomNav).getByRole("link", { name: "Journal" })).toHaveAttribute("href", "/journal");
@@ -55,7 +56,8 @@ describe("AppShell navigation", () => {
 
     const dialog = screen.getByRole("dialog", { name: "More sections" });
     const extraLinks = within(dialog).getAllByRole("link");
-    expect(extraLinks).toHaveLength(NAV_ITEMS.length - 4);
+    expect(extraLinks).toHaveLength(NAV_ITEMS.length - 5);
+    expect(within(dialog).queryByRole("link", { name: "Tasks" })).not.toBeInTheDocument();
     expect(within(dialog).getByRole("link", { name: "Insights" })).toBeInTheDocument();
 
     await user.keyboard("{Escape}");
