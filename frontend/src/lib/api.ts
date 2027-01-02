@@ -1,4 +1,4 @@
-import { getNativeDb, isNativeDbAvailable, type ExportPayload } from "./local-db";
+import { getNativeDb, isNativeDbAvailable, type ExportPayload, type SaveExportResult } from "./local-db";
 import type {
   BackupFile,
   Consistency,
@@ -226,6 +226,12 @@ export const api = {
       mimeType: format === "json" ? "application/json" : "text/csv",
       filename: `moodtracer-backup-${stamp}.${format}`,
     };
+  },
+  saveExport: async (payload: { filename: string; mimeType: string; content: string }): Promise<SaveExportResult> => {
+    if (isNativeDbAvailable()) {
+      return nativeCall(() => getNativeDb().saveExport(payload));
+    }
+    return { saved: false };
   },
   exportUrl: (format: "json" | "csv") => apiUrl(`/api/export${qs({ format })}`),
 };

@@ -82,24 +82,19 @@ export default function SettingsPage() {
     try {
       const exported = await api.exportData(format);
       const mime = format === "json" ? "application/json" : "text/csv";
-      const blob = new Blob([exported.content], { type: mime });
-      // On the phone, use the system share sheet so the user can save the file
-      // to a folder of their choice, fully offline (no browser/Google).
-      if (Capacitor.isNativePlatform() && typeof navigator.share === "function" && typeof navigator.canShare === "function") {
-        const file = new File([blob], fileName, { type: mime });
-        if (navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({ files: [file], title: fileName });
-            toast(`Shared ${fileName}.`);
-            return;
-          } catch (error) {
-            // user cancelled or share failed; fall through to download
-            if ((error as { name?: string })?.name === "AbortError") {
-              return;
-            }
-          }
+      if (Capacitor.isNativePlatform()) {
+        // The Android WebView cannot download blobs and has no Web Share API,
+        // so the native plugin saves the file (Downloads on Android 10+,
+        // share sheet on older versions).
+        const result = await api.saveExport({ filename: fileName, mimeType: mime, content: exported.content });
+        if (result.saved && result.location) {
+          toast(`Saved to ${result.location}.`);
+        } else {
+          toast(`Choose an app to save ${fileName}.`);
         }
+        return;
       }
+      const blob = new Blob([exported.content], { type: mime });
       const url = URL.createObjectURL(blob);
       const anchor = document.createElement("a");
       anchor.href = url;
@@ -131,7 +126,18 @@ export default function SettingsPage() {
     setImporting(true);
     try {
       const result = await api.importBackup(pending.backup);
-      toast(`Import complete: ${result.created_entries} mood and ${result.created_productivity_entries ?? 0} productivity entries added.`);
+      const added: string[] = [];
+      if (result.created_entries > 0) {
+        added.push(`${result.created_entries} mood ${result.created_entries === 1 ? "entry" : "entries"}`);
+      }
+      const createdProd = result.created_productivity_entries ?? 0;
+      if (createdProd > 0) {
+        added.push(`${createdProd} productivity ${createdProd === 1 ? "entry" : "entries"}`);
+      }
+      if (result.created_tags > 0) {
+        added.push(`${result.created_tags} ${result.created_tags === 1 ? "tag" : "tags"}`);
+      }
+      toast(added.length ? `Import complete: ${added.join(", ")} added.` : "Import complete: nothing new to add.");
       setPending(null);
       refresh();
     } catch (error) {
@@ -225,7 +231,7 @@ export default function SettingsPage() {
 
         <section className="border-t border-hairline pt-6 text-[12.5px] leading-relaxed text-text-2" aria-label="About Moodtracer">
           <p>
-            <span className="font-medium text-text">Moodtracer 1.2.0</span>. A personal, single-user mood journal with a
+            <span className="font-medium text-text">Moodtracer 1.3.0</span>. A personal, single-user mood journal with a
             continuous Year in Pixels view.
           </p>
         </section>

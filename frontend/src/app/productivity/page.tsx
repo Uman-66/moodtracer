@@ -189,7 +189,7 @@ export default function ProductivityPage() {
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-accent">A little reflection</p>
-            <h2 id="productivity-check-in" className="mt-2 font-display text-[28px] leading-none text-text">
+            <h2 id="productivity-check-in" className="mt-2 scroll-mt-24 font-display text-[28px] leading-none text-text">
               How did your day flow?
             </h2>
           </div>

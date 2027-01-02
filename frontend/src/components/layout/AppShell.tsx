@@ -33,7 +33,7 @@ const MOBILE_PRIMARY_ITEMS = [
   { href: "/journal", label: "Journal", Icon: BookOpen },
 ];
 
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "1.3.0";
 
 /**
  * Moodtracer mark: three day dots joined by a single traced line. No tile,

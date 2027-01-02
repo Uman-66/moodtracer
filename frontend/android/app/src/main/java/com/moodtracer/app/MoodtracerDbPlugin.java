@@ -1,11 +1,21 @@
 package com.moodtracer.app;
 
+import android.app.Activity;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteConstraintException;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteException;
 import android.database.sqlite.SQLiteStatement;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
 import android.util.Log;
+
+import androidx.core.content.FileProvider;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -19,6 +29,10 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -1360,6 +1374,122 @@ public class MoodtracerDbPlugin extends Plugin {
             out.put("filename", "moodtracer-backup.json");
             return out;
         });
+    }
+
+    /**
+     * Saves an exported backup file where the user can find it.
+     *
+     * The Capacitor WebView has no download handler and no Web Share API, so a
+     * blob anchor click silently does nothing on Android. On Android 10+ the file
+     * goes straight to Downloads/Moodtracer through MediaStore (no permission
+     * needed). On older versions it is written to the app cache and the system
+     * share sheet lets the user pick a destination.
+     */
+    @PluginMethod
+    public void saveExport(PluginCall call) {
+        runAsync(call, () -> {
+            JSObject data = call.getData();
+            String filename = sanitizeExportFilename(nullableString(data, "filename"));
+            String mimeType = nullableString(data, "mimeType");
+            if (mimeType == null || mimeType.trim().isEmpty()) mimeType = "application/octet-stream";
+            String content = nullableString(data, "content");
+            if (content == null) {
+                throw new ApiException(400, "'content' is required");
+            }
+            byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                Uri uri = null;
+                try {
+                    Context ctx = getContext();
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Downloads.DISPLAY_NAME, filename);
+                    values.put(MediaStore.Downloads.MIME_TYPE, mimeType);
+                    values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Moodtracer");
+                    values.put(MediaStore.Downloads.IS_PENDING, 1);
+                    uri = ctx.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) throw new IOException("Could not create download entry");
+                    OutputStream out = ctx.getContentResolver().openOutputStream(uri);
+                    if (out == null) throw new IOException("Could not open download file");
+                    try {
+                        out.write(bytes);
+                        out.flush();
+                    } finally {
+                        out.close();
+                    }
+                    ContentValues done = new ContentValues();
+                    done.put(MediaStore.Downloads.IS_PENDING, 0);
+                    ctx.getContentResolver().update(uri, done, null, null);
+                    JSObject result = new JSObject();
+                    result.put("saved", true);
+                    result.put("location", "Downloads/Moodtracer/" + filename);
+                    return result;
+                } catch (Exception e) {
+                    Log.w(TAG, "MediaStore export failed; trying share sheet", e);
+                    if (uri != null) {
+                        try {
+                            getContext().getContentResolver().delete(uri, null, null);
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }
+            }
+
+            try {
+                Context ctx = getContext();
+                File dir = new File(ctx.getCacheDir(), "exports");
+                if (!dir.exists() && !dir.mkdirs()) throw new IOException("Could not create export folder");
+                File[] old = dir.listFiles();
+                if (old != null) {
+                    for (File f : old) {
+                        //noinspection ResultOfMethodCallIgnored
+                        f.delete();
+                    }
+                }
+                File file = new File(dir, filename);
+                try (FileOutputStream stream = new FileOutputStream(file)) {
+                    stream.write(bytes);
+                }
+                Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", file);
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType(mimeType);
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                send.putExtra(Intent.EXTRA_SUBJECT, filename);
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                final Intent chooser = Intent.createChooser(send, "Save or share " + filename);
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                Activity activity = getActivity();
+                if (activity == null) throw new IOException("No activity available");
+                activity.runOnUiThread(() -> {
+                    try {
+                        activity.startActivity(chooser);
+                    } catch (Exception e) {
+                        Log.e(TAG, "Could not open share sheet", e);
+                    }
+                });
+                JSObject result = new JSObject();
+                result.put("saved", false);
+                result.put("shared", true);
+                return result;
+            } catch (Exception e) {
+                Log.e(TAG, "Export failed", e);
+                throw new ApiException(500, "Could not save the export file");
+            }
+        });
+    }
+
+    private static String sanitizeExportFilename(String raw) {
+        String name = raw == null ? "" : raw.trim();
+        name = name.replaceAll("[^A-Za-z0-9._-]", "_");
+        if (name.isEmpty() || ".".equals(name) || "..".equals(name)) {
+            name = "moodtracer-backup.txt";
+        }
+        if (name.length() > 80) {
+            int dot = name.lastIndexOf('.');
+            String ext = dot > 0 && name.length() - dot <= 8 ? name.substring(dot) : "";
+            name = name.substring(0, 80 - ext.length()) + ext;
+        }
+        return name;
     }
 
     @PluginMethod

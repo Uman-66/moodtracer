@@ -28,6 +28,12 @@ export interface ExportPayload {
   filename: string;
 }
 
+export interface SaveExportResult {
+  saved: boolean;
+  shared?: boolean;
+  location?: string;
+}
+
 export interface MoodtracerDbNative {
   health(): Promise<{ status: string; database: string }>;
   listEntries(params: Record<string, unknown>): Promise<EntryList>;
@@ -54,6 +60,7 @@ export interface MoodtracerDbNative {
     notes: string | null;
   }): Promise<ProductivityEntry>;
   exportData(params: { format: "json" | "csv" }): Promise<ExportPayload>;
+  saveExport(params: { filename: string; mimeType: string; content: string }): Promise<SaveExportResult>;
   previewImport(backup: BackupFile): Promise<ImportPreview>;
   importBackup(backup: BackupFile): Promise<ImportResult>;
 }

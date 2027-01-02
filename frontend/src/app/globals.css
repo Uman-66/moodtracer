@@ -312,7 +312,6 @@ body::before {
   background-image: var(--glass-panel-image);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(165%);
   backdrop-filter: blur(var(--glass-blur)) saturate(165%);
-  border-color: var(--glass-border);
   box-shadow: var(--shadow-card), var(--surface-shadow);
   transition:
     background-color 260ms var(--ease-out),
@@ -326,7 +325,6 @@ body::before {
   background-image: var(--glass-panel-image);
   -webkit-backdrop-filter: blur(10px) saturate(155%);
   backdrop-filter: blur(10px) saturate(155%);
-  border-color: var(--glass-border);
 }
 
 .bg-surface-3 {
@@ -334,7 +332,6 @@ body::before {
   background-image: var(--glass-panel-image);
   -webkit-backdrop-filter: blur(14px) saturate(170%);
   backdrop-filter: blur(14px) saturate(170%);
-  border-color: var(--glass-border);
 }
 
 .bg-sidebar {
@@ -462,18 +459,34 @@ body::before {
     inset 0 0 0 1px rgba(255, 255, 255, 0.4);
 }
 
-.hover-surface:hover {
-  background-color: var(--hover-surface);
-}
-
 .pixel-tile {
   background-image: var(--pixel-glaze);
   background-blend-mode: soft-light;
   box-shadow: var(--pixel-inset-shadow);
 }
 
-* {
-  border-color: var(--border);
+/* Defaults that Tailwind utilities must be able to override live in the
+   base/components layers. Unlayered rules win over layered utilities, so a
+   plain `* { border-color }` or `.hover-surface:hover` would disable every
+   `border-*` colour and `hover:bg-*` class on the same element. */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+}
+
+@layer components {
+  .bg-surface,
+  .bg-surface-2,
+  .bg-surface-3,
+  .glass-card,
+  .glass-spotlight {
+    border-color: var(--glass-border);
+  }
+
+  .hover-surface:hover {
+    background-color: var(--hover-surface);
+  }
 }
 
 ::selection {
