@@ -18,6 +18,7 @@ import type {
   TagWithCount,
   Task,
   TaskList,
+  TaskMonthProgress,
   Trends,
   WeekCalendar,
   WeekStart,
@@ -223,6 +224,15 @@ export const api = {
     isNativeDbAvailable()
       ? nativeCall(() => getNativeDb().deleteTask({ id }))
       : request<void>(`/tasks/${id}`, { method: "DELETE" }),
+  listTaskYear: async (year: number): Promise<TaskMonthProgress[]> => {
+    const monthKeys = Array.from({ length: 12 }, (_, index) => `${year}-${String(index + 1).padStart(2, "0")}`);
+    return Promise.all(
+      monthKeys.map(async (month) => {
+        const { items } = await api.listTasks(month);
+        return { month, total: items.length, done: items.filter((task) => task.is_done).length };
+      }),
+    );
+  },
 
   // Data
   previewImport: (backup: BackupFile) =>

@@ -114,6 +114,7 @@ export default function SettingsPage() {
   const newTasks = pending ? (pending.preview.new_tasks ?? 0) : 0;
   const totalTasksInBackup = pending ? (pending.preview.total_tasks ?? 0) : 0;
   const existingTasksInBackup = pending ? (pending.preview.existing_tasks ?? 0) : 0;
+  const existingProdInBackup = pending ? (pending.preview.existing_productivity_entries ?? 0) : 0;
   const newImportCount = newMoodEntries + newProdEntries + newTasks + (pending ? pending.preview.new_tags : 0);
   const newImportLabelParts: string[] = [];
   if (newMoodEntries > 0) {
@@ -225,7 +226,7 @@ export default function SettingsPage() {
               <h3 className="text-[13px] font-medium text-text">Import backup</h3>
               <p className="mb-4 mt-1.5 text-xs leading-relaxed text-text-2">
                 Choose a Moodtracer JSON backup. You see what will be added first; entries already saved for a date
-                are permanent and are always kept unchanged.
+                are permanent and are always kept unchanged. Existing tasks with the same month and title are skipped.
               </p>
               <input
                 ref={fileInputRef}
@@ -244,7 +245,7 @@ export default function SettingsPage() {
 
         <section className="border-t border-hairline pt-6 text-[12.5px] leading-relaxed text-text-2" aria-label="About Moodtracer">
           <p>
-            <span className="font-medium text-text">Moodtracer 1.3.0</span>. A personal, single-user mood journal with a
+            <span className="font-medium text-text">Moodtracer 1.4.0</span>. A personal, single-user mood journal with a
             continuous Year in Pixels view.
           </p>
         </section>
@@ -333,10 +334,13 @@ export default function SettingsPage() {
             </ul>
 
             <p className="text-xs text-muted">
-              {pending.preview.existing_entries > 0 || existingTasksInBackup > 0
+              {pending.preview.existing_entries > 0 || existingProdInBackup > 0 || existingTasksInBackup > 0
                 ? [
                     pending.preview.existing_entries > 0
                       ? `${pending.preview.existing_entries} existing ${pending.preview.existing_entries === 1 ? "date is" : "dates are"} skipped`
+                      : null,
+                    existingProdInBackup > 0
+                      ? `${existingProdInBackup} existing productivity ${existingProdInBackup === 1 ? "date is" : "dates are"} skipped`
                       : null,
                     existingTasksInBackup > 0
                       ? `${existingTasksInBackup} existing ${existingTasksInBackup === 1 ? "task is" : "tasks are"} skipped`

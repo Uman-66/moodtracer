@@ -22,6 +22,10 @@ const nativeMock = vi.hoisted(() => ({
     listProductivityEntries: vi.fn(),
     getProductivityEntryByDate: vi.fn(),
     createProductivityEntry: vi.fn(),
+    listTasks: vi.fn(),
+    createTask: vi.fn(),
+    setTaskDone: vi.fn(),
+    deleteTask: vi.fn(),
     exportData: vi.fn(),
     previewImport: vi.fn(),
     importBackup: vi.fn(),
@@ -86,6 +90,44 @@ describe("api native SQLite bridge", () => {
     nativeMock.plugin.getProductivityEntryByDate.mockResolvedValueOnce({ found: true, entry });
     expect(await productivityApi.getEntryByDate("2026-01-02")).toEqual(entry);
     expect(nativeMock.plugin.getEntryByDate).not.toHaveBeenCalled();
+  });
+
+  it("aggregates listTaskYear from the twelve monthly task lists", async () => {
+    nativeMock.plugin.listTasks.mockImplementation(async ({ month }: { month: string }) => {
+      if (month === "2027-01") {
+        return {
+          month,
+          items: [
+            { id: "a", is_done: true },
+            { id: "b", is_done: false },
+          ],
+        };
+      }
+      if (month === "2027-03") return { month, items: [{ id: "c", is_done: true }] };
+      return { month, items: [] };
+    });
+
+    const result = await api.listTaskYear(2027);
+
+    expect(result).toHaveLength(12);
+    expect(result[0]).toEqual({ month: "2027-01", total: 2, done: 1 });
+    expect(result[1]).toEqual({ month: "2027-02", total: 0, done: 0 });
+    expect(result[2]).toEqual({ month: "2027-03", total: 1, done: 1 });
+    expect(result[11]).toEqual({ month: "2027-12", total: 0, done: 0 });
+    expect(nativeMock.plugin.listTasks).toHaveBeenCalledTimes(12);
+    expect(nativeMock.plugin.listTasks).toHaveBeenCalledWith({ month: "2027-12" });
+  });
+
+  it("routes task writes to the native plugin", async () => {
+    nativeMock.plugin.createTask.mockResolvedValueOnce({ id: "t1", month: "2027-01", title: "Walk", is_done: false });
+    await api.createTask("2027-01", "Walk");
+    expect(nativeMock.plugin.createTask).toHaveBeenCalledWith({ month: "2027-01", title: "Walk" });
+
+    await api.setTaskDone("t1", true);
+    expect(nativeMock.plugin.setTaskDone).toHaveBeenCalledWith({ id: "t1", is_done: true });
+
+    await api.deleteTask("t1");
+    expect(nativeMock.plugin.deleteTask).toHaveBeenCalledWith({ id: "t1" });
   });
 
   it("routes exportData directly to native plugin", async () => {

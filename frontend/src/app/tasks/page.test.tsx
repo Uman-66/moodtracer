@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DataProvider } from "@/components/providers/DataProvider";
 import { ToastProvider } from "@/components/providers/ToastProvider";
 import { api } from "@/lib/api";
-import type { Task } from "@/lib/types";
+import type { Task, TaskMonthProgress } from "@/lib/types";
 import TasksPage from "./page";
 
 vi.mock("@/lib/hooks", async (importOriginal) => {
@@ -18,6 +18,7 @@ vi.mock("@/lib/api", async (importOriginal) => {
     api: {
       ...actual.api,
       listTasks: vi.fn(),
+      listTaskYear: vi.fn(),
       createTask: vi.fn(),
       setTaskDone: vi.fn(),
       deleteTask: vi.fn(),
@@ -45,6 +46,13 @@ const doneTask: Task = {
   updated_at: "2027-01-02T09:00:00Z",
 };
 
+const yearProgress: TaskMonthProgress[] = Array.from({ length: 12 }, (_, index) => {
+  const month = `2027-${String(index + 1).padStart(2, "0")}`;
+  if (index === 0) return { month, done: 1, total: 2 };
+  if (index === 2) return { month, done: 2, total: 2 };
+  return { month, done: 0, total: 0 };
+});
+
 function renderPage() {
   return render(
     <DataProvider>
@@ -58,10 +66,12 @@ function renderPage() {
 describe("Monthly tasks page", () => {
   beforeEach(() => {
     vi.mocked(api.listTasks).mockReset();
+    vi.mocked(api.listTaskYear).mockReset();
     vi.mocked(api.createTask).mockReset();
     vi.mocked(api.setTaskDone).mockReset();
     vi.mocked(api.deleteTask).mockReset();
     vi.mocked(api.listTasks).mockResolvedValue({ month: "2027-01", items: [openTask, doneTask] });
+    vi.mocked(api.listTaskYear).mockResolvedValue(yearProgress);
     vi.mocked(api.createTask).mockResolvedValue({
       ...openTask,
       id: "task-new",
@@ -105,6 +115,42 @@ describe("Monthly tasks page", () => {
     expect(await screen.findByRole("dialog", { name: "Delete task?" })).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(api.deleteTask).toHaveBeenCalledWith("task-open"));
+  });
+
+  it("shows a yearly chart of done and total tasks per month and opens a month from it", async () => {
+    vi.mocked(api.listTasks).mockImplementation((month) =>
+      Promise.resolve({
+        month,
+        items: month === "2027-03" ? [{ ...doneTask, id: "task-march", title: "March task" }] : month === "2027-01" ? [openTask, doneTask] : [],
+      }),
+    );
+    renderPage();
+
+    expect(await screen.findByText("3 of 4 tasks done in 2027")).toBeInTheDocument();
+    expect(api.listTaskYear).toHaveBeenCalledWith(2027);
+    const chart = screen.getByRole("group", { name: "Tasks done by month in 2027" });
+    expect(within(chart).getByRole("button", { name: "January 2027: 1 of 2 tasks done" })).toHaveAttribute("aria-current", "true");
+    expect(within(chart).getByRole("button", { name: "February 2027: no tasks" })).toBeInTheDocument();
+    expect(within(chart).getByRole("button", { name: "March 2027: 2 of 2 tasks done" })).toBeInTheDocument();
+
+    fireEvent.click(within(chart).getByRole("button", { name: "March 2027: 2 of 2 tasks done" }));
+
+    expect(await screen.findByRole("heading", { name: "March 2027" })).toBeInTheDocument();
+    await waitFor(() => expect(api.listTasks).toHaveBeenCalledWith("2027-03"));
+    expect(await screen.findByText("1 of 1 tasks done")).toBeInTheDocument();
+    expect(within(chart).getByRole("button", { name: "March 2027: 2 of 2 tasks done" })).toHaveAttribute("aria-current", "true");
+  });
+
+  it("shows zero progress when the year has no tasks yet", async () => {
+    vi.mocked(api.listTaskYear).mockResolvedValue(
+      yearProgress.map((month) => ({ ...month, done: 0, total: 0 })),
+    );
+    renderPage();
+
+    expect(await screen.findByText("0 of 0 tasks done in 2027")).toBeInTheDocument();
+    const chart = screen.getByRole("group", { name: "Tasks done by month in 2027" });
+    expect(within(chart).getByRole("button", { name: "January 2027: no tasks" })).toBeInTheDocument();
+    expect(within(chart).getByRole("button", { name: "December 2027: no tasks" })).toBeInTheDocument();
   });
 
   it("switches months and shows an empty state", async () => {

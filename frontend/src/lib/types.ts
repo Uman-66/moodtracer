@@ -252,6 +252,13 @@ export interface TaskList {
   items: Task[];
 }
 
+export interface TaskMonthProgress {
+  /** Month key in YYYY-MM form. */
+  month: string;
+  total: number;
+  done: number;
+}
+
 export interface BackupTask {
   month: string;
   title: string;

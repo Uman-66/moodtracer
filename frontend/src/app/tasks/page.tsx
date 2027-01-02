@@ -9,8 +9,10 @@ import { fieldClass } from "@/lib/ui";
 import type { Task } from "@/lib/types";
 import { useRefreshData } from "@/components/providers/DataProvider";
 import { useToast } from "@/components/providers/ToastProvider";
+import { TaskYearChart } from "@/components/charts/TaskYearChart";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/Button";
+import { Card, CardTitle } from "@/components/ui/Card";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { EmptyState, ErrorBlock, LoadingBlock } from "@/components/ui/States";
 
@@ -33,6 +35,8 @@ export default function TasksPage() {
 
   const monthKey = view ? `${view.year}-${String(view.month).padStart(2, "0")}` : null;
   const state = useApi(() => (monthKey ? api.listTasks(monthKey) : Promise.resolve(null)), [monthKey]);
+  const chartYear = today ? Number(today.slice(0, 4)) : null;
+  const chartState = useApi(() => (chartYear ? api.listTaskYear(chartYear) : Promise.resolve(null)), [chartYear]);
   const data = state.data;
   const tasks = data?.items ?? [];
   const total = tasks.length;
@@ -259,6 +263,24 @@ export default function TasksPage() {
           </div>
         )}
       </section>
+
+      <Card className="mt-10">
+        <CardTitle hint={`Tasks done in each month of ${chartYear ?? "this year"}.`}>Yearly tasks</CardTitle>
+        {chartState.error ? (
+          <ErrorBlock message={chartState.error} onRetry={chartState.reload} />
+        ) : chartState.loading || !chartState.data || !chartYear ? (
+          <LoadingBlock label="Loading yearly tasks…" />
+        ) : (
+          <TaskYearChart
+            year={chartYear}
+            months={chartState.data}
+            selectedMonth={view ? monthKey : null}
+            onSelectMonth={(month) =>
+              setView({ year: Number(month.slice(0, 4)), month: Number(month.slice(5, 7)) })
+            }
+          />
+        )}
+      </Card>
 
       {deleting ? (
         <ConfirmDialog
